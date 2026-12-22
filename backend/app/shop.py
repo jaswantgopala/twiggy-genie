@@ -1,12 +1,13 @@
-"""Web addresses for search, menus and the cart."""
+"""Web addresses for search, menus, the cart and orders."""
 from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
-from app import cart, search
+from app import cart, orders, search
 from app.auth import CurrentUser
 from app.db import Db
+from app.orders import OrderOut, PlaceOrder, PlaceOut, PreviewOut
 from app.search import ShopError
 from app.shop_schemas import (
     AddItem,
@@ -49,6 +50,31 @@ def update_cart_item(dish_id: str, body: UpdateItem, user: CurrentUser, db: Db) 
 @router.delete("/cart")
 def clear_cart(user: CurrentUser, db: Db) -> CartOut:
     return cart.clear_cart(db, user)
+
+
+@router.post("/orders/preview")
+def preview_order(user: CurrentUser, db: Db) -> PreviewOut:
+    return orders.preview_order(db, user)
+
+
+@router.post("/orders")
+def place_order(body: PlaceOrder, user: CurrentUser, db: Db) -> PlaceOut:
+    return orders.place_order(db, user, body.confirmation_id)
+
+
+@router.get("/orders")
+def list_orders(user: CurrentUser, db: Db) -> list[OrderOut]:
+    return orders.list_orders(db, user)
+
+
+@router.get("/orders/{order_id}")
+def track_order(order_id: str, user: CurrentUser, db: Db) -> OrderOut:
+    return orders.track_order(db, user, order_id)
+
+
+@router.post("/orders/{order_id}/cancel")
+def cancel_order(order_id: str, user: CurrentUser, db: Db) -> OrderOut:
+    return orders.cancel_order(db, user, order_id)
 
 
 async def _shop_error(_: Request, error: ShopError) -> JSONResponse:

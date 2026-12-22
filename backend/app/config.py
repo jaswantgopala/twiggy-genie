@@ -7,6 +7,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///twiggy.db"
     token_days: int = 7
+    # 10 means a 40-minute delivery takes 4 real minutes, which suits a demo.
+    order_speed: float = 10
 
 
 settings = Settings()

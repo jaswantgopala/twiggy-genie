@@ -64,3 +64,32 @@ class CartItem(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("carts.user_id"), primary_key=True)
     dish_id: Mapped[str] = mapped_column(String(10), primary_key=True)
     quantity: Mapped[int]
+
+
+
+class OrderPreview(Base):
+    """What the user was shown before saying yes. Its id is the confirmation id."""
+    __tablename__ = "order_previews"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    # A hash of everything shown. If the cart or profile changes, it won't match.
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    is_second: Mapped[bool]
+    expires_at: Mapped[float]
+    order_id: Mapped[str | None] = mapped_column(String(40))  # set once used
+
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    restaurant_id: Mapped[str] = mapped_column(String(10))
+    # A copy, so old orders stay correct if the menu or address changes.
+    items: Mapped[list[dict]] = mapped_column(JSON)
+    total: Mapped[int]
+    address: Mapped[str] = mapped_column(String(300))
+    delivery_minutes: Mapped[int]
+    placed_at: Mapped[float]
+    cancelled_at: Mapped[float | None]
