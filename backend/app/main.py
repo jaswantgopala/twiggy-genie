@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -37,6 +38,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Twiggy API", lifespan=lifespan)
+# The web page is on another address. This is safe because we use tokens, not cookies.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 add_shop(app)
 mcp_app = make_mcp_app()
 app.add_route("/mcp", mcp_app)

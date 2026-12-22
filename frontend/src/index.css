@@ -1,0 +1,292 @@
+:root {
+  --page: #fff8ec;
+  --card: #ffffff;
+  --text: #2b1a12;
+  --muted: #7a6558;
+  --line: #ecdcc6;
+  --brand: #b3261e; /* red chilli */
+  --brand-text: #ffffff;
+  --soft: #fde9c9; /* turmeric milk */
+  --good: #2f6b3a; /* curry leaf */
+  color-scheme: light dark;
+  font: 16px/1.5 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1c1210;
+    --card: #291b18;
+    --text: #fbeede;
+    --muted: #bda493;
+    --line: #45302a;
+    --brand: #e5604f;
+    --brand-text: #1c1210;
+    --soft: #46301b;
+    --good: #8cc896;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+#root {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.link {
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.logo {
+  font-weight: 700;
+  color: var(--brand);
+}
+nav button {
+  border: 0;
+  background: none;
+  padding: 0 10px;
+  text-transform: capitalize;
+}
+[aria-pressed='true'] {
+  font-weight: 700;
+}
+
+main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.sign-in,
+.page {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  overflow-y: auto;
+}
+.sign-in {
+  padding-top: 5vh;
+}
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.tabs [aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--brand);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+.form label {
+  display: grid;
+  gap: 4px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+fieldset,
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+legend {
+  padding: 0 0 4px;
+}
+.chip {
+  border-radius: 22px;
+}
+.chip[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-text);
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.welcome {
+  margin: auto 0;
+  display: grid;
+  gap: 12px;
+}
+.message {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.message.user {
+  justify-items: end;
+}
+.bubble {
+  max-width: 85%;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.user .bubble {
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px;
+  background: var(--soft);
+}
+.thinking,
+.muted,
+.steps {
+  color: var(--muted);
+}
+.steps {
+  font-size: 0.875rem;
+  max-width: 100%;
+}
+.steps summary {
+  cursor: pointer;
+}
+.steps code {
+  overflow-wrap: anywhere;
+}
+.composer {
+  display: flex;
+  gap: 8px;
+}
+.composer input {
+  flex: 1;
+  min-width: 0;
+}
+
+.card {
+  width: min(100%, 420px);
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.page .card {
+  width: 100%;
+}
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+.total {
+  border-top: 1px dashed var(--line);
+  font-weight: 700;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.warning,
+.error {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.stages li {
+  padding-top: 6px;
+  border-top: 4px solid var(--line);
+}
+.stages .reached {
+  border-color: var(--good);
+  color: var(--text);
+}

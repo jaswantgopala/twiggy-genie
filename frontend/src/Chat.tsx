@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { call, chat, SignedOut, type Order, type Preview, type ToolStep } from './api'
+import { OrderCard, PreviewCard } from './OrderCard'
+
+type Message = {
+  role: 'user' | 'assistant'
+  text: string
+  steps?: ToolStep[]
+  preview?: Preview | null
+  order?: Order | null
+  needsYes?: boolean
+  second?: boolean
+  cost?: string
+}
+
+const IDEAS = [
+  'Something spicy under ₹300',
+  'Kuch halka sa khana hai',
+  'Dessert in 45 minutes',
+  'Where is my order?',
+]
+
+const STEP_NAMES: Record<string, string> = {
+  search_restaurants: 'Search restaurants',
+  get_menu: 'Read the menu',
+  add_to_cart: 'Add to cart',
+  update_cart_item: 'Change the cart',
+  clear_cart: 'Clear the cart',
+  view_cart: 'Check the cart',
+  preview_order: 'Prepare the order',
+  place_order: 'Confirm the order',
+  track_order: 'Track the order',
+  cancel_order: 'Cancel the order',
+}
+
+/** Shows **bold** text. Everything else stays plain text, so replies cannot add HTML. */
+function rich(text: string): ReactNode[] {
+  return text.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+}
+
+function Steps({ steps, cost }: { steps: ToolStep[]; cost?: string }) {
+  return (
+    <details className="steps">
+      <summary>
+        {steps.at(-1)!.ok ? '✓' : '✕'} {STEP_NAMES[steps.at(-1)!.name] ?? steps.at(-1)!.name}
+        {steps.length > 1 && ` · ${steps.length} steps`}
+      </summary>
+      <ol>
+        {steps.map((step, i) => (
+          <li key={i}>
+            {step.name} {step.ok ? 'ok' : 'refused'} <code>{JSON.stringify(step.arguments)}</code>
+          </li>
+        ))}
+      </ol>
+      {cost && <p>{cost}</p>}
+    </details>
+  )
+}
+
+// Speech recognition exists in Chrome, Edge and Safari but not in TypeScript's types.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const Speech = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
+
+export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
+  const [messages, setMessages] = useState<Message[]>([])
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [listening, setListening] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    call<Message[]>('GET', '/api/chat').then(setMessages, (problem) => {
+      if (problem instanceof SignedOut) onSignedOut()
+    })
+  }, [onSignedOut])
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages])
+
+  function updateLast(change: (last: Message) => Partial<Message>) {
+    setMessages((all) => [...all.slice(0, -1), { ...all.at(-1)!, ...change(all.at(-1)!) }])
+  }
+
+  async function say(message: string) {
+    if (busy || !message.trim()) return
+    // The server asks a second time only when the first yes was not enough.
+    const answeredPreview = messages.at(-1)?.needsYes ?? false
+    setBusy(true)
+    setText('')
+    setMessages((all) => [
+      ...all.map((m) => ({ ...m, needsYes: false })),
+      { role: 'user', text: message },
+      { role: 'assistant', text: '' },
+    ])
+    let usedPlaceOrder = false
+    try {
+      await chat(message, (event) => {
+        if (event.type === 'tool') {
+          usedPlaceOrder ||= event.name === 'place_order'
+          updateLast((last) => ({ steps: [...(last.steps ?? []), event] }))
+        } else if (event.type === 'reply') {
+          updateLast(() => ({
+            text: event.text,
+            preview: event.preview,
+            order: event.order,
+            needsYes: event.needs_yes,
+            second: answeredPreview && usedPlaceOrder && event.needs_yes,
+          }))
+        } else if (event.type === 'done') {
+          updateLast(() => ({ cost: `${event.model_calls} AI requests, ${event.seconds} seconds` }))
+        } else {
+          updateLast(() => ({ text: event.text }))
+        }
+      })
+    } catch (problem) {
+      if (problem instanceof SignedOut) return onSignedOut()
+      updateLast(() => ({ text: (problem as Error).message }))
+    } finally {
+      setBusy(false)
+      input.current?.focus()
+    }
+  }
+
+  function listen() {
+    const speech = new Speech()
+    speech.lang = 'en-IN'
+    speech.onresult = (event: { results: { transcript: string }[][] }) =>
+      // Put the words in the box, so the user can check them before sending.
+      setText(event.results[0][0].transcript)
+    speech.onend = () => setListening(false)
+    setListening(true)
+    speech.start()
+  }
+
+  async function startAgain() {
+    await call('DELETE', '/api/chat')
+    setMessages([])
+  }
+
+  return (
+    <main className="chat">
+      <div className="messages">
+        {messages.length === 0 && (
+          <section className="welcome">
+            <h2>What are you craving?</h2>
+            <p>Say it any way you like. Genie follows your diet and allergies every time.</p>
+            <div className="ideas">
+              {IDEAS.map((idea) => (
+                <button key={idea} className="chip" onClick={() => say(idea)}>
+                  {idea}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {messages.map((m, i) => (
+          <div key={i} className={`message ${m.role}`}>
+            {m.steps && <Steps steps={m.steps} cost={m.cost} />}
+            {m.preview ? (
+              <PreviewCard
+                preview={m.preview}
+                second={m.second ?? false}
+                onYes={m.needsYes && !busy ? () => say('yes') : undefined}
+                onNo={() => input.current?.focus()}
+              />
+            ) : (
+              <p className="bubble">
+                {m.text ? rich(m.text) : <span className="thinking">Genie is thinking…</span>}
+              </p>
+            )}
+            {m.order && <OrderCard order={m.order} />}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <form
+        className="composer"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault()
+          say(text)
+        }}
+      >
+        <input
+          ref={input}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={1000}
+          placeholder="Tell Genie what you want…"
+          aria-label="Message"
+          autoFocus
+        />
+        {Speech && (
+          <button type="button" onClick={listen} disabled={listening || busy} aria-label="Speak">
+            {listening ? '…' : '🎤'}
+          </button>
+        )}
+        <button className="primary" disabled={busy || !text.trim()}>
+          Send
+        </button>
+      </form>
+      {messages.length > 0 && (
+        <button className="link" onClick={startAgain} disabled={busy}>
+          Start a new chat
+        </button>
+      )}
+    </main>
+  )
+}
