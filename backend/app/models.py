@@ -37,3 +37,30 @@ class AccessToken(Base):
     expires_at: Mapped[int]  # seconds since 1970
 
     user: Mapped[User] = relationship()
+
+
+
+class Cart(Base):
+    __tablename__ = "carts"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    restaurant_id: Mapped[str | None] = mapped_column(String(10))
+    # Goes up on every change, so an old order preview can be detected.
+    version: Mapped[int] = mapped_column(default=0)
+
+    # Rules from the user's request. They last until the cart is empty.
+    max_total: Mapped[int | None]
+    max_minutes: Mapped[int | None]
+    exclude_allergens: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+    items: Mapped[list["CartItem"]] = relationship(
+        cascade="all, delete-orphan", order_by="CartItem.dish_id"
+    )
+
+
+class CartItem(Base):
+    __tablename__ = "cart_items"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("carts.user_id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(String(10), primary_key=True)
+    quantity: Mapped[int]

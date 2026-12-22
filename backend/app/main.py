@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from app.shop import add_shop
 
 from app.auth import (
     CurrentUser,
@@ -33,6 +34,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Twiggy API", lifespan=lifespan)
+add_shop(app)
 
 
 def apply_profile(user: User, profile: EvalProfile, address: str) -> None:
