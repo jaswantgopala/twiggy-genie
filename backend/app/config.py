@@ -10,5 +10,10 @@ class Settings(BaseSettings):
     # 10 means a 40-minute delivery takes 4 real minutes, which suits a demo.
     order_speed: float = 10
 
+    # Any provider with an OpenAI-style API works. Models are tried in order.
+    groq_api_key: str = ""
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_models: str = "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b"
+
 
 settings = Settings()

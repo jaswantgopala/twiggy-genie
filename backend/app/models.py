@@ -93,3 +93,14 @@ class Order(Base):
     delivery_minutes: Mapped[int]
     placed_at: Mapped[float]
     cancelled_at: Mapped[float | None]
+
+
+
+class Chat(Base):
+    """One conversation with Genie for each user."""
+    __tablename__ = "chats"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    messages: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    # Set only while the last thing the user saw was an order preview.
+    confirmation_id: Mapped[str | None] = mapped_column(String(40))

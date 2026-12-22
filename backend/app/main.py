@@ -14,6 +14,7 @@ from app.auth import (
     password_matches,
 )
 from app.db import Base, Db, engine
+from app.genie import add_genie
 from app.mcp_server import make_mcp_app, mcp
 from app.models import User
 from app.schemas import (
@@ -37,7 +38,9 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Twiggy API", lifespan=lifespan)
 add_shop(app)
-app.add_route("/mcp", make_mcp_app())
+mcp_app = make_mcp_app()
+app.add_route("/mcp", mcp_app)
+add_genie(app, mcp_app)
 
 
 def apply_profile(user: User, profile: EvalProfile, address: str) -> None:

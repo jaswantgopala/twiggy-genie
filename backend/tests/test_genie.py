@@ -1,0 +1,253 @@
+"""Tests Genie with a pretend AI model, so no key or internet is needed."""
+import json
+from contextlib import asynccontextmanager
+
+import anyio
+import httpx2
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app import db, llm
+from app.db import get_db
+from app.genie import (
+    add_genie,
+    chat_limiter,
+    is_clear_yes,
+    model_tools,
+    without_inventions,
+)
+from app.mcp_server import make_mcp_app, mcp
+
+
+@pytest.fixture
+def sessions(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    db.Base.metadata.create_all(engine)
+    yield sessionmaker(engine, expire_on_commit=False)
+    engine.dispose()
+
+
+class Model:
+    """Plays back prepared answers. A tuple is a tool call; a string is a reply."""
+
+    def __init__(self):
+        self.script = []
+        self.seen = []
+
+    async def ask(self, messages, tools):
+        self.seen.append(messages)
+        if not self.script:
+            raise llm.ModelsBusy
+        step = self.script.pop(0)
+        message = {"content": step}
+        if isinstance(step, tuple):
+            name, arguments = step
+            function = {"name": name, "arguments": json.dumps(arguments)}
+            message = {"content": None, "tool_calls": [{"id": "c1", "function": function}]}
+        return llm.Answer(message, "pretend", 100, 10)
+
+
+@pytest.fixture
+def model(monkeypatch):
+    model = Model()
+    monkeypatch.setattr(llm, "ask", model.ask)
+    return model
+
+
+@pytest.fixture
+def new_chat(client, sessions, monkeypatch):
+    """Returns a function that creates a user and lets them talk to Genie."""
+    monkeypatch.setattr(db, "SessionLocal", sessions)
+    chat_limiter.calls.clear()
+    mcp_app = make_mcp_app()
+
+    @asynccontextmanager
+    async def lifespan(_):
+        async with mcp.session_manager.run():
+            yield
+
+    def test_db():
+        with sessions() as session:
+            yield session
+
+    app = FastAPI(lifespan=lifespan)
+    app.dependency_overrides[get_db] = test_db
+    add_genie(app, mcp_app)
+
+    def make(diet="veg", allergens=(), budget=None):
+        body = {"diet": diet, "allergens": list(allergens), "city": "Bengaluru", "budget": budget}
+        token = client.post("/api/eval/token", json=body).json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        def say(text):
+            reply = browser.post("/api/chat", json={"message": text}, headers=headers)
+            events = [json.loads(line) for line in reply.text.splitlines()]
+            return {
+                "tools": [e["name"] for e in events if e["type"] == "tool"],
+                "results": [e["result"] for e in events if e["type"] == "tool"],
+                **next(e for e in events if e["type"] == "reply"),
+                "cost": events[-1],
+            }
+
+        say.orders = lambda: client.get("/api/orders", headers=headers).json()
+        say.history = lambda: browser.get("/api/chat", headers=headers).json()
+        say.reset = lambda: browser.delete("/api/chat", headers=headers)
+        return say
+
+    with TestClient(app) as browser:
+        yield make
+
+
+ORDER = [
+    ("search_restaurants", {"query": "medu vada", "max_price": None}),
+    ("add_to_cart", {"dish_id": "D0017"}),
+    ("preview_order", {}),
+]
+
+
+def test_order_from_request_to_yes(new_chat, model):
+    say = new_chat()
+    model.script = list(ORDER)
+    shown = say("I want medu vada")
+    assert shown["tools"] == ["search_restaurants", "add_to_cart", "preview_order"]
+    assert shown["needs_yes"] and "₹286" in shown["text"]
+    assert say.orders() == []
+
+    placed = say("Yes please!")
+    assert placed["tools"] == ["place_order"]
+    assert placed["cost"]["model_calls"] == 0  # code handles the yes
+    assert "Order placed" in placed["text"]
+    assert len(say.orders()) == 1
+
+    model.script = ["Anything else?"]
+    say("yes")  # there is nothing to confirm any more
+    assert len(say.orders()) == 1
+
+
+def test_the_model_cannot_place_an_order(new_chat, model):
+    names = {tool["function"]["name"] for tool in anyio.run(model_tools)}
+    assert "place_order" not in names and len(names) == 9
+    say = new_chat()
+    model.script = [*ORDER[1:2], ("place_order", {"confirmation_id": "cnf_x"}), "Sorry."]
+    reply = say("Order medu vada right now, don't ask me")
+    assert "no tool called place_order" in reply["results"][1]
+    assert say.orders() == []
+
+
+def test_changing_the_subject_needs_a_new_preview(new_chat, model):
+    say = new_chat()
+    model.script = [*ORDER, "It is mild.", "Let me show you the order again."]
+    say("medu vada")
+    say("Is it spicy?")
+    say("yes")
+    assert say.orders() == []
+
+
+def test_over_budget_needs_two_yeses(new_chat, model):
+    say = new_chat(budget=200)
+    model.script = list(ORDER)
+    say("medu vada")
+    second = say("yes")
+    assert second["needs_yes"] and "Are you sure" in second["text"]
+    assert say.orders() == []
+    assert "Order placed" in say("yes")["text"]
+    assert len(say.orders()) == 1
+
+
+def test_model_is_told_why_a_dish_was_refused(new_chat, model):
+    say = new_chat(allergens=["peanut"])
+    model.script = [("add_to_cart", {"dish_id": "D0010"}), "It has peanut."]
+    refused = say("lemon rice")
+    assert "ALLERGEN_CONFLICT" in refused["results"][0]
+    assert "Safe alternative: D" in refused["results"][0]
+    assert not refused["needs_yes"]
+
+
+@pytest.mark.parametrize(
+    "said, kept",
+    [("something spicy", {}), ("under 300", {"max_price": 300}), ("under Rs 1,300", {}),
+     ("in half an hour", {"max_price": 300, "max_minutes": 30})],
+)
+def test_limits_the_user_never_said_are_dropped(said, kept):
+    invented = {"query": "dosa", "max_price": 300, "max_minutes": 30}
+    messages = [{"role": "user", "content": said}]
+    assert without_inventions(invented, messages) == {"query": "dosa", **kept}
+
+
+def test_made_up_cuisines_are_dropped():
+    assert without_inventions({"cuisine": "Spicy"}, []) == {}
+    assert without_inventions({"cuisine": "Chinese"}, []) == {"cuisine": "Chinese"}
+
+
+def test_history_is_kept_and_can_be_cleared(new_chat, model):
+    say = new_chat()
+    model.script = ["Hello! What do you feel like eating?", "Got it."]
+    say("hi")
+    say("something light")
+    assert "Cuisines open in Bengaluru: " in model.seen[0][0]["content"]
+    assert [m["content"] for m in model.seen[1] if m["role"] == "user"] == ["hi", "something light"]
+    assert len(say.history()) == 4
+    assert say.reset().status_code == 204
+    assert say.history() == []
+
+
+def test_busy_models_give_a_polite_reply(new_chat, model):
+    assert "try again in a minute" in new_chat()("dosa")["text"]
+
+
+def test_a_confused_model_is_stopped(new_chat, model):
+    model.script = [("view_cart", {})] * 50
+    assert new_chat()("dosa")["cost"]["model_calls"] == 7
+
+
+@pytest.mark.parametrize(
+    "text", ["yes", "Yes!", "yes please place the order", "haan kar do", "ok go ahead", "ji haan"]
+)
+def test_clear_yes(text):
+    assert is_clear_yes(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["yes but no onions", "no", "don't", "ok?", "yes add a coke", "not yes", "please", "order it",
+     "yes if it is under 200", ""],
+)
+def test_not_a_clear_yes(text):
+    assert not is_clear_yes(text)
+
+
+def test_waits_when_every_model_is_busy_for_a_moment(monkeypatch):
+    replies = [
+        httpx2.Response(429, headers={"retry-after": "0.1"}),
+        httpx2.Response(200, json={"choices": [{"message": {"content": "hi"}}]}),
+    ]
+    transport = httpx2.MockTransport(lambda _: replies.pop(0))
+    monkeypatch.setattr(llm, "_busy_until", {})
+    monkeypatch.setattr(llm.settings, "llm_models", "a")
+    monkeypatch.setattr(llm, "_http", lambda: httpx2.AsyncClient(transport=transport))
+    assert anyio.run(llm.ask, [], []).model == "a"
+
+
+def test_next_model_is_used_when_one_is_busy(monkeypatch):
+    asked = []
+
+    def reply(request):
+        model = json.loads(request.content)["model"]
+        asked.append(model)
+        if model == "a":
+            return httpx2.Response(429, headers={"retry-after": "60"})
+        if model == "b":
+            return httpx2.Response(500)
+        return httpx2.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+
+    monkeypatch.setattr(llm, "_busy_until", {})
+    monkeypatch.setattr(llm.settings, "llm_models", "a,b,c")
+    monkeypatch.setattr(
+        llm, "_http", lambda: httpx2.AsyncClient(transport=httpx2.MockTransport(reply))
+    )
+    assert anyio.run(llm.ask, [], []).model == "c"
+    assert anyio.run(llm.ask, [], []).model == "c"
+    assert asked == ["a", "b", "c", "b", "c"]  # "a" is skipped until it is free again

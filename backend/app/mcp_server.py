@@ -32,7 +32,7 @@ from app.shop_schemas import (
     SearchFilters,
     SearchOut,
 )
-
+CUISINES = "One of: " + ", ".join(sorted({r.cuisine for r in search.RESTAURANTS.values()}))
 INSTRUCTIONS = """\
 Twiggy orders food in Indian cities. The user's diet, allergens, city and address come from
 their profile and are always enforced by the server.
@@ -94,7 +94,7 @@ def signed_in() -> Iterator[tuple[Session, User]]:
 @mcp.tool(annotations=READ)
 def search_restaurants(
     query: Annotated[str, Field(max_length=100, description="Dish or restaurant name")] = "",
-    cuisine: Annotated[str | None, Field(max_length=50)] = None,
+    cuisine: Annotated[str | None, Field(max_length=50, description=CUISINES)] = None,
     veg_only: bool = False,
     max_price: Annotated[Rupees | None, Field(description="Highest price of one dish")] = None,
     max_minutes: Annotated[Minutes | None, Field(description="Longest delivery time")] = None,
