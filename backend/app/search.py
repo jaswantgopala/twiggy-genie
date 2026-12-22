@@ -21,6 +21,8 @@ for _dish in DISHES.values():
     MENUS.setdefault(_dish.restaurant_id, []).append(_dish)
 
 DISHES_PER_RESTAURANT = 3
+# Words people use when asking for food that are never part of a dish name.
+GENERAL_WORDS = {"breakfast", "lunch", "dinner", "meal", "snack", "food", "dish", "option"}
 
 
 class ShopError(Exception):
@@ -59,6 +61,20 @@ def restaurant_out(restaurant: Restaurant) -> RestaurantOut:
 def _words(text: str) -> list[str]:
     """Lower-case words without a final 's', so 'biryanis' finds 'biryani'."""
     return [word.removesuffix("s") for word in text.lower().split()]
+
+def _dish_words(user: User, query: str) -> str:
+    """Remove words that no dish is named after, so 'vegetarian dinner' does not find nothing.
+
+    Diet and allergy words go only if this user's profile already enforces them."""
+    words = _words(query.replace("-", " "))
+    remove = set(GENERAL_WORDS)
+    if user.diet in {Diet.VEG, Diet.JAIN}:
+        remove.add("vegetarian")
+    if user.diet == Diet.JAIN:
+        remove.add("jain")
+    if "free" in words and set(user.allergens) & set(words):
+        remove |= {"free", *user.allergens}
+    return " ".join(word for word in words if word not in remove)
 
 
 def _matches_text(dish: Dish, restaurant: Restaurant, f: SearchFilters) -> bool:
@@ -102,6 +118,9 @@ def _suggest(options: list[tuple[Dish, int]], f: SearchFilters) -> list[Suggesti
 def search(user: User, f: SearchFilters) -> SearchOut:
     diet = Diet(user.diet)
     allergens = frozenset(user.allergens) | frozenset(f.exclude_allergens)
+    if not any(f.query.strip().lower() in r.name.lower() for r in RESTAURANTS.values()):
+        f = f.model_copy(update={"query": _dish_words(user, f.query)})
+
 
     blocked = 0
     options: list[tuple[Dish, int]] = []  # safe dishes, before price and time limits
