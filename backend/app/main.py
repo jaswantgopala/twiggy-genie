@@ -4,7 +4,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from app.shop import add_shop
 
 from app.auth import (
     CurrentUser,
@@ -15,6 +14,7 @@ from app.auth import (
     password_matches,
 )
 from app.db import Base, Db, engine
+from app.mcp_server import make_mcp_app, mcp
 from app.models import User
 from app.schemas import (
     CITY_CENTRES,
@@ -25,16 +25,19 @@ from app.schemas import (
     SignUp,
     TokenOut,
 )
+from app.shop import add_shop
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
-    yield
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(title="Twiggy API", lifespan=lifespan)
 add_shop(app)
+app.add_route("/mcp", make_mcp_app())
 
 
 def apply_profile(user: User, profile: EvalProfile, address: str) -> None:
