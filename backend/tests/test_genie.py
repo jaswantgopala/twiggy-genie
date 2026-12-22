@@ -251,3 +251,17 @@ def test_next_model_is_used_when_one_is_busy(monkeypatch):
     assert anyio.run(llm.ask, [], []).model == "c"
     assert anyio.run(llm.ask, [], []).model == "c"
     assert asked == ["a", "b", "c", "b", "c"]  # "a" is skipped until it is free again
+
+
+def test_model_is_told_when_a_restaurant_does_not_exist(new_chat, model):
+    model.script = [("search_restaurants", {"query": "Spice House 7"}), "I can't find it."]
+    assert "Say so" in new_chat()("order from Spice House 7")["results"][0]
+
+
+def test_preview_is_shown_even_if_the_model_drops_out(new_chat, model):
+    say = new_chat()
+    model.script = ORDER[:2]  # then every model is busy
+    shown = say("medu vada")
+    assert shown["needs_yes"] and "₹286" in shown["text"]
+    assert say.orders() == []
+    assert "Order placed" in say("yes")["text"]

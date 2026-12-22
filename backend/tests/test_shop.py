@@ -197,3 +197,15 @@ def test_carts_are_private(login):
     a, b = login(), login()
     add(a, "D0001")
     assert b("GET", "/cart").json()["items"] == []
+
+
+def test_search_ignores_words_that_are_not_dish_names(login):
+    jain = login("jain", ["gluten"])
+    everything = find(jain)["matching_dishes"]
+    for query in ("jain food", "vegetarian dinner", "gluten-free lunch", "Jain gluten free meal"):
+        assert find(jain, query=query)["matching_dishes"] == everything > 0
+    # These rules are not in this user's profile, so the words must not be silently dropped.
+    anyone = login("nonveg")
+    for query in ("vegetarian dinner", "jain food", "gluten free"):
+        assert find(anyone, query=query)["matching_dishes"] == 0
+    assert find(login("eggetarian"), query="vegetarian")["matching_dishes"] == 0
