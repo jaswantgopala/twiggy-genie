@@ -1,0 +1,19 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "twiggy-token",
+      "description": "Paste your Twiggy Genie token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "twiggy-genie": {
+      "type": "http",
+      "url": "https://twiggy-genie-1-nfqm.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:twiggy-token}"
+      }
+    }
+  }
+}
