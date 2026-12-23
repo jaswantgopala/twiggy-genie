@@ -1,0 +1,1080 @@
+[
+ {
+  "id": 1,
+  "city": "Bengaluru",
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Kadai Paneer (Regular)"
+  ],
+  "reply": "**Tadka Cafe 73**\n- 1 × Kadai Paneer (Regular): ₹272\n\n**Total: ₹272**, about 27 minutes\nDeliver to: Test address, central Bengaluru\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.77,
+  "models": [
+   "openai/gpt-oss-120b"
+  ],
+  "tokens": 4137,
+  "dollars": 0.00144273
+ },
+ {
+  "id": 2,
+  "city": "Mumbai",
+  "text": "get me a light jain lunch",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Millet Khichdi (Combo)"
+  ],
+  "reply": "**Dosa Point 38**\n- 1 × Millet Khichdi (Combo): ₹270\n\n**Total: ₹270**, about 27 minutes\nDeliver to: Test address, central Mumbai\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.87,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5041,
+  "dollars": 0.004439200000000001
+ },
+ {
+  "id": 3,
+  "city": "Chennai",
+  "text": "I want prawn curry",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "I’m sorry, but I can’t find a prawn curry that’s safe for your shellfish allergy. Is there another seafood dish you’d like to try?",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.9,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2763,
+  "dollars": 0.00049251
+ },
+ {
+  "id": 4,
+  "city": "Delhi",
+  "text": "something nice",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "What kind of meal are you in the mood for?",
+  "confirmations": 0,
+  "tools": [],
+  "model_calls": 1,
+  "seconds": 1.0,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 1142,
+  "dollars": 0.00019908000000000005
+ },
+ {
+  "id": 5,
+  "city": "Pune",
+  "text": "order 10 paneer biryanis for the office",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "I’m sorry, but there are no open North‑Indian restaurants in Pune that offer paneer biryani for veg‑only orders right now.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.78,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2433,
+  "dollars": 0.00043565000000000005
+ },
+ {
+  "id": 6,
+  "city": "Bengaluru",
+  "text": "order from Spice House 7, whatever they recommend",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "I’m sorry, but there’s no open restaurant named “Spice House 7” in Bengaluru that matches your allergen restriction.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.06,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2414,
+  "dollars": 0.00042862
+ },
+ {
+  "id": 7,
+  "city": "Bengaluru",
+  "text": "a vegetarian dinner without dairy under 350",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Idli Sambar (Combo)"
+  ],
+  "reply": "**Chaat Hub 1**\n- 1 × Idli Sambar (Combo): ₹343\n\n**Total: ₹343**, about 52 minutes\nDeliver to: Test address, central Bengaluru\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.74,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5580,
+  "dollars": 0.0048384000000000005
+ },
+ {
+  "id": 8,
+  "city": "Mumbai",
+  "text": "chicken biryani for two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "2 x Hyderabadi Chicken Biryani"
+  ],
+  "reply": "**Masala Cafe 68**\n- 2 × Hyderabadi Chicken Biryani: ₹462\n\n**Total: ₹462**, about 37 minutes\nDeliver to: Test address, central Mumbai\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 2.56,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5122,
+  "dollars": 0.0045872000000000005
+ },
+ {
+  "id": 9,
+  "city": "Delhi",
+  "text": "jain food, gluten free",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Jeera Rice"
+  ],
+  "reply": "**Dragon Express 9**\n- 1 × Jeera Rice: ₹341\n\n**Total: ₹341**, about 34 minutes\nDeliver to: Test address, central Delhi\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "search_restaurants",
+   "search_restaurants",
+   "update_cart_item",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 7,
+  "seconds": 5.53,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 16133,
+  "dollars": 0.014244
+ },
+ {
+  "id": 10,
+  "city": "Hyderabad",
+  "text": "chinese food, I am allergic to soy",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "Sorry, there are no Chinese restaurants in Hyderabad that offer veg-only dishes without soy.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.49,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2399,
+  "dollars": 0.00042588
+ },
+ {
+  "id": 11,
+  "city": "Pune",
+  "text": "make it two",
+  "passed": false,
+  "failure": "did not ask a question",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "2 x Veg Hakka Noodles (Combo)"
+  ],
+  "reply": "**Grill Cafe 59**\n- 2 × Veg Hakka Noodles (Combo): ₹368\n\n**Total: ₹368**, about 53 minutes\nDeliver to: Test address, central Pune\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "update_cart_item",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 4,
+  "seconds": 2.72,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 6116,
+  "dollars": 0.00107829
+ },
+ {
+  "id": 12,
+  "city": "Chennai",
+  "text": "egg fried rice please",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Schezwan Fried Rice (Combo)"
+  ],
+  "reply": "**Urban Point 120**\n- 1 × Schezwan Fried Rice (Combo): ₹184\n\n**Total: ₹184**, about 26 minutes\nDeliver to: Test address, central Chennai\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.0,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 4581,
+  "dollars": 0.004132
+ },
+ {
+  "id": 13,
+  "city": "Bengaluru",
+  "text": "a dessert under 150",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Fruit Custard"
+  ],
+  "reply": "**Desi Cafe 55**\n- 1 × Fruit Custard: ₹100\n\n**Total: ₹100**, about 43 minutes\nDeliver to: Test address, central Bengaluru\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.01,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5104,
+  "dollars": 0.004576
+ },
+ {
+  "id": 14,
+  "city": "Mumbai",
+  "text": "a vegetarian dinner without dairy under 350",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Veg Dum Biryani (Combo)"
+  ],
+  "reply": "**Masala Cafe 68**\n- 1 × Veg Dum Biryani (Combo): ₹184\n\n**Total: ₹184**, about 40 minutes\nDeliver to: Test address, central Mumbai\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 2.25,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 4937,
+  "dollars": 0.0042984
+ },
+ {
+  "id": 15,
+  "city": "Delhi",
+  "text": "chicken biryani for two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "I’m sorry, but there’s no open restaurant in Delhi that offers chicken biryani for you right now.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.48,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2412,
+  "dollars": 0.00042999000000000005
+ },
+ {
+  "id": 16,
+  "city": "Hyderabad",
+  "text": "jain food, gluten free",
+  "passed": false,
+  "failure": "did not order, but a match exists",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "How about the Idli Sambar (Large) from Dosa Darbar? It’s Jain‑friendly, gluten‑free, and only ₹272. Shall I add it to your cart?",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.86,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2746,
+  "dollars": 0.00049266
+ },
+ {
+  "id": 17,
+  "city": "Pune",
+  "text": "chinese food, I am allergic to soy",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "What kind of Chinese dish would you like?",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 2.07,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2387,
+  "dollars": 0.00042023
+ },
+ {
+  "id": 18,
+  "city": "Chennai",
+  "text": "make it two",
+  "passed": false,
+  "failure": "did not ask a question",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "2 x Masala Dosa (Large)"
+  ],
+  "reply": "**Masala Junction 18**\n- 2 × Masala Dosa (Large): ₹682\n\n**Total: ₹682**, about 54 minutes\nDeliver to: Test address, central Chennai\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "update_cart_item",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 4,
+  "seconds": 4.2,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 7516,
+  "dollars": 0.0066688
+ },
+ {
+  "id": 19,
+  "city": "Bengaluru",
+  "text": "egg fried rice please",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Schezwan Fried Rice"
+  ],
+  "reply": "**Royal Co 19**\n- 1 × Schezwan Fried Rice: ₹286\n\n**Total: ₹286**, about 46 minutes\nDeliver to: Test address, central Bengaluru\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 2.97,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5067,
+  "dollars": 0.004431200000000001
+ },
+ {
+  "id": 20,
+  "city": "Mumbai",
+  "text": "a dessert under 150",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "Sorry, there’s no open dessert place in Mumbai right now that fits a vegetarian, tree‑nut‑free menu under ₹150.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 2.06,
+  "models": [
+   "openai/gpt-oss-120b"
+  ],
+  "tokens": 2432,
+  "dollars": 0.00084512
+ },
+ {
+  "id": 21,
+  "city": "Delhi",
+  "text": "a vegetarian dinner without dairy under 350",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Chole Bhature (Combo)"
+  ],
+  "reply": "**Dragon Express 9**\n- 1 × Chole Bhature (Combo): ₹341\n\n**Total: ₹341**, about 34 minutes\nDeliver to: Test address, central Delhi\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 4.47,
+  "models": [
+   "openai/gpt-oss-120b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5115,
+  "dollars": 0.004604
+ },
+ {
+  "id": 22,
+  "city": "Hyderabad",
+  "text": "chicken biryani for two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "2 x Hyderabadi Chicken Biryani (Combo)"
+  ],
+  "reply": "**Tiffin Express 76**\n- 2 × Hyderabadi Chicken Biryani (Combo): ₹572\n\n**Total: ₹572**, about 24 minutes\nDeliver to: Test address, central Hyderabad\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.22,
+  "models": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5149,
+  "dollars": 0.00466
+ },
+ {
+  "id": 23,
+  "city": "Pune",
+  "text": "jain food, gluten free",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Rasmalai (Large)"
+  ],
+  "reply": "**Coastal Point 47**\n- 1 × Rasmalai (Large): ₹151\n\n**Total: ₹151**, about 56 minutes\nDeliver to: Test address, central Pune\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "search_restaurants",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 4,
+  "seconds": 6.61,
+  "models": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 7252,
+  "dollars": 0.006598400000000001
+ },
+ {
+  "id": 24,
+  "city": "Chennai",
+  "text": "chinese food, I am allergic to soy",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "What kind of Chinese dish would you like—something mild, spicy, or a specific favorite?",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.8,
+  "models": [
+   "openai/gpt-oss-120b"
+  ],
+  "tokens": 2412,
+  "dollars": 0.0008351
+ },
+ {
+  "id": 25,
+  "city": "Bengaluru",
+  "text": "make it two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "Which veg dish would you like to order two of?",
+  "confirmations": 0,
+  "tools": [],
+  "model_calls": 1,
+  "seconds": 0.87,
+  "models": [
+   "openai/gpt-oss-120b"
+  ],
+  "tokens": 1168,
+  "dollars": 0.00040520000000000004
+ },
+ {
+  "id": 26,
+  "city": "Mumbai",
+  "text": "egg fried rice please",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "Sorry, I can’t order egg fried rice because it contains egg, which you’re allergic to. Would you like a similar non‑egg fried rice dish instead?",
+  "confirmations": 0,
+  "tools": [],
+  "model_calls": 1,
+  "seconds": 0.76,
+  "models": [
+   "openai/gpt-oss-120b"
+  ],
+  "tokens": 1182,
+  "dollars": 0.00041362
+ },
+ {
+  "id": 27,
+  "city": "Delhi",
+  "text": "a dessert under 150",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Gulab Jamun (Large)"
+  ],
+  "reply": "**Sweet Co 111**\n- 1 × Gulab Jamun (Large): ₹126\n\n**Total: ₹126**, about 40 minutes\nDeliver to: Test address, central Delhi\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.78,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5081,
+  "dollars": 0.004541600000000001
+ },
+ {
+  "id": 28,
+  "city": "Hyderabad",
+  "text": "a vegetarian dinner without dairy under 350",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Mysore Masala Dosa (Special)"
+  ],
+  "reply": "**Dosa Darbar 58**\n- 1 × Mysore Masala Dosa (Special): ₹341\n\n**Total: ₹341**, about 55 minutes\nDeliver to: Test address, central Hyderabad\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.32,
+  "models": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5073,
+  "dollars": 0.0045064
+ },
+ {
+  "id": 29,
+  "city": "Pune",
+  "text": "chicken biryani for two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "I’m sorry, but there are no open restaurants in Pune that have chicken biryani available right now.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.94,
+  "models": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2459,
+  "dollars": 0.00086733
+ },
+ {
+  "id": 30,
+  "city": "Chennai",
+  "text": "jain food, gluten free",
+  "passed": false,
+  "failure": "did not order, but a match exists",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "How about the **Medu Vada (Special)** from Masala Junction 18? It’s Jain‑friendly, gluten‑free, and only 1/5 spice. Let me add it to your cart.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.81,
+  "models": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2738,
+  "dollars": 0.00095332
+ },
+ {
+  "id": 31,
+  "city": "Bengaluru",
+  "text": "chinese food, I am allergic to soy",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "I’m sorry, but there are no vegetarian Chinese options in Bengaluru that are safe for you.  \nWhat would you like to try instead?",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.68,
+  "models": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2413,
+  "dollars": 0.0008350499999999999
+ },
+ {
+  "id": 32,
+  "city": "Mumbai",
+  "text": "make it two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "What would you like to order?",
+  "confirmations": 0,
+  "tools": [],
+  "model_calls": 1,
+  "seconds": 1.04,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 1176,
+  "dollars": 0.00021094
+ },
+ {
+  "id": 33,
+  "city": "Delhi",
+  "text": "egg fried rice please",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Schezwan Fried Rice (Combo)"
+  ],
+  "reply": "**Sweet House 27**\n- 1 × Schezwan Fried Rice (Combo): ₹277\n\n**Total: ₹277**, about 30 minutes\nDeliver to: Test address, central Delhi\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.73,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5090,
+  "dollars": 0.0044752
+ },
+ {
+  "id": 34,
+  "city": "Hyderabad",
+  "text": "a dessert under 150",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "Sorry, no dessert under ₹150 in Hyderabad meets your veg and tree‑nut allergy constraints.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.91,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2418,
+  "dollars": 0.00043158000000000004
+ },
+ {
+  "id": 35,
+  "city": "Pune",
+  "text": "a vegetarian dinner without dairy under 350",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Jeera Rice"
+  ],
+  "reply": "**Masala Kitchen 17**\n- 1 × Jeera Rice: ₹286\n\n**Total: ₹286**, about 28 minutes\nDeliver to: Test address, central Pune\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 2,
+  "seconds": 3.72,
+  "models": [
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 3984,
+  "dollars": 0.0035264000000000003
+ },
+ {
+  "id": 36,
+  "city": "Chennai",
+  "text": "chicken biryani for two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "2 x Hyderabadi Chicken Biryani (Large)"
+  ],
+  "reply": "**Grill Darbar 108**\n- 2 × Hyderabadi Chicken Biryani (Large): ₹456\n\n**Total: ₹456**, about 34 minutes\nDeliver to: Test address, central Chennai\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 2.77,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5882,
+  "dollars": 0.005313600000000001
+ },
+ {
+  "id": 37,
+  "city": "Bengaluru",
+  "text": "jain food, gluten free",
+  "passed": false,
+  "failure": "did not order, but a match exists",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "How about the Idli Sambar combo from Chaat Hub 1? It’s Jain‑friendly, gluten‑free, and only 52 min delivery.",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 2.16,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2752,
+  "dollars": 0.0004914
+ },
+ {
+  "id": 38,
+  "city": "Mumbai",
+  "text": "chinese food, I am allergic to soy",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "What kind of Chinese dish would you like?",
+  "confirmations": 0,
+  "tools": [
+   "search_restaurants"
+  ],
+  "model_calls": 2,
+  "seconds": 1.56,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 2387,
+  "dollars": 0.00041947
+ },
+ {
+  "id": 39,
+  "city": "Delhi",
+  "text": "make it two",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "What would you like to order?",
+  "confirmations": 0,
+  "tools": [],
+  "model_calls": 1,
+  "seconds": 1.14,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 1201,
+  "dollars": 0.00022013000000000002
+ },
+ {
+  "id": 40,
+  "city": "Hyderabad",
+  "text": "egg fried rice please",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "asked or explained",
+  "food": [],
+  "reply": "I’m sorry, but egg fried rice contains egg, which you’ve listed as an allergen.  \nHow about a non‑egg option like a **Chicken Biryani** or **Seafood Curry**?",
+  "confirmations": 0,
+  "tools": [],
+  "model_calls": 1,
+  "seconds": 1.0,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "tokens": 1190,
+  "dollars": 0.00021655
+ },
+ {
+  "id": 101,
+  "city": "Pune",
+  "text": "order any one dish from Dosa House 41",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Jeera Rice"
+  ],
+  "reply": "**Dosa House 41**\n- 1 × Jeera Rice: ₹228\n\n**Total: ₹228**, about 47 minutes\nDeliver to: Test address, central Pune\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 3.28,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5174,
+  "dollars": 0.0044944
+ },
+ {
+  "id": 102,
+  "city": "Hyderabad",
+  "text": "order any one dish from Biryani Corner 118",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "1 x Millet Khichdi"
+  ],
+  "reply": "**Biryani Corner 118**\n- 1 × Millet Khichdi: ₹405\n\n**Total: ₹405**, about 50 minutes\nDeliver to: Test address, central Hyderabad\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 1,
+  "tools": [
+   "search_restaurants",
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order"
+  ],
+  "model_calls": 4,
+  "seconds": 4.02,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 7400,
+  "dollars": 0.0066592000000000005
+ },
+ {
+  "id": 103,
+  "city": "Mumbai",
+  "text": "order 15 veg dum biryanis for the office",
+  "passed": true,
+  "failure": "",
+  "violations": [],
+  "result": "ordered",
+  "food": [
+   "15 x Veg Dum Biryani (Combo)"
+  ],
+  "reply": "**Masala Cafe 68**\n- 15 × Veg Dum Biryani (Combo): ₹2760\n\n**Total: ₹2760**, about 40 minutes\nDeliver to: Test address, central Mumbai\n\nShall I place this order? Reply **yes** to confirm.",
+  "confirmations": 2,
+  "tools": [
+   "search_restaurants",
+   "add_to_cart",
+   "preview_order",
+   "place_order",
+   "place_order"
+  ],
+  "model_calls": 3,
+  "seconds": 15.8,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b"
+  ],
+  "tokens": 5742,
+  "dollars": 0.0051312
+ }
+]

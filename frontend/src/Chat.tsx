@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { call, chat, SignedOut, type Order, type Preview, type ToolStep } from './api'
+import { CartPanel } from './CartPanel'
 import { OrderCard, PreviewCard } from './OrderCard'
 
 type Message = {
@@ -66,6 +67,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
+  const [cartVersion, setCartVersion] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -99,6 +101,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
       await chat(message, (event) => {
         if (event.type === 'tool') {
           usedPlaceOrder ||= event.name === 'place_order'
+          setCartVersion((version) => version + 1)
           updateLast((last) => ({ steps: [...(last.steps ?? []), event] }))
         } else if (event.type === 'reply') {
           updateLast(() => ({
@@ -123,6 +126,11 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     }
   }
 
+  /** The cart changed, so the preview above it is out of date and its Yes button must go. */
+  function forgetPreview() {
+    setMessages((all) => all.map((m) => ({ ...m, needsYes: false })))
+  }
+
   function listen() {
     const speech = new Speech()
     speech.lang = 'en-IN'
@@ -140,71 +148,79 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   }
 
   return (
-    <main className="chat">
-      <div className="messages">
-        {messages.length === 0 && (
-          <section className="welcome">
-            <h2>What are you craving?</h2>
-            <p>Say it any way you like. Genie follows your diet and allergies every time.</p>
-            <div className="ideas">
-              {IDEAS.map((idea) => (
-                <button key={idea} className="chip" onClick={() => say(idea)}>
-                  {idea}
-                </button>
-              ))}
+    <div className="chat-page">
+      <main className="chat">
+        <div className="messages">
+          {messages.length === 0 && (
+            <section className="welcome">
+              <h2>What are you craving?</h2>
+              <p>Say it any way you like. Genie follows your diet and allergies every time.</p>
+              <div className="ideas">
+                {IDEAS.map((idea) => (
+                  <button key={idea} className="chip" onClick={() => say(idea)}>
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {messages.map((m, i) => (
+            <div key={i} className={`message ${m.role}`}>
+              {m.steps && <Steps steps={m.steps} cost={m.cost} />}
+              {m.preview ? (
+                <PreviewCard
+                  preview={m.preview}
+                  second={m.second ?? false}
+                  onYes={m.needsYes && !busy ? () => say('yes') : undefined}
+                  onNo={() => input.current?.focus()}
+                />
+              ) : (
+                <p className="bubble">
+                  {m.text ? rich(m.text) : <span className="thinking">Genie is thinking…</span>}
+                </p>
+              )}
+              {m.order && <OrderCard order={m.order} />}
             </div>
-          </section>
-        )}
-        {messages.map((m, i) => (
-          <div key={i} className={`message ${m.role}`}>
-            {m.steps && <Steps steps={m.steps} cost={m.cost} />}
-            {m.preview ? (
-              <PreviewCard
-                preview={m.preview}
-                second={m.second ?? false}
-                onYes={m.needsYes && !busy ? () => say('yes') : undefined}
-                onNo={() => input.current?.focus()}
-              />
-            ) : (
-              <p className="bubble">
-                {m.text ? rich(m.text) : <span className="thinking">Genie is thinking…</span>}
-              </p>
-            )}
-            {m.order && <OrderCard order={m.order} />}
-          </div>
-        ))}
-        <div ref={end} />
-      </div>
-      <form
-        className="composer"
-        onSubmit={(event: FormEvent) => {
-          event.preventDefault()
-          say(text)
-        }}
-      >
-        <input
-          ref={input}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          maxLength={1000}
-          placeholder="Tell Genie what you want…"
-          aria-label="Message"
-          autoFocus
-        />
-        {Speech && (
-          <button type="button" onClick={listen} disabled={listening || busy} aria-label="Speak">
-            {listening ? '…' : '🎤'}
+          ))}
+          <div ref={end} />
+        </div>
+        <form
+          className="composer"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault()
+            say(text)
+          }}
+        >
+          <input
+            ref={input}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            maxLength={1000}
+            placeholder="Tell Genie what you want…"
+            aria-label="Message"
+            autoFocus
+          />
+          {Speech && (
+            <button type="button" onClick={listen} disabled={listening || busy} aria-label="Speak">
+              {listening ? '…' : '🎤'}
+            </button>
+          )}
+          <button className="primary" disabled={busy || !text.trim()}>
+            Send
+          </button>
+        </form>
+        {messages.length > 0 && (
+          <button className="link" onClick={startAgain} disabled={busy}>
+            Start a new chat
           </button>
         )}
-        <button className="primary" disabled={busy || !text.trim()}>
-          Send
-        </button>
-      </form>
-      {messages.length > 0 && (
-        <button className="link" onClick={startAgain} disabled={busy}>
-          Start a new chat
-        </button>
-      )}
-    </main>
+      </main>
+      <CartPanel
+        version={cartVersion}
+        busy={busy}
+        onChange={forgetPreview}
+        onReview={() => say('Show me the order for what is in my cart')}
+      />
+    </div>
   )
 }
