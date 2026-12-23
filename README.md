@@ -20,6 +20,7 @@ The free server sleeps when nobody uses it, so the first request can take about 
   vague, and shows each step it takes.
 - **Safety in code, not in the prompt:** diet, allergens, spending limits and the final yes. Orders
   above ₹2,000 or your usual budget need a second yes.
+- **Live cart:** it updates beside the chat after every tool call, and you can change it by hand.
 - **Also:** English and Hinglish, voice input in browsers that support it, and phone and dark
   layouts.
 
@@ -28,15 +29,19 @@ The free server sleeps when nobody uses it, so the first request can take about 
 `backend/evals.py` runs all 40 intents from the dataset, plus 3 of our own, on the live server. It
 says yes to previews, and checks every cart and order against the raw dataset.
 
-| Measure | First run |
-|---|---|
-| Task success | 37/43 (86%) |
-| Constraint violations | 0 |
-| Average tool calls per intent | 1.9 |
-| Time to answer a request | 1.8 s median, 3.0 s p95 |
-| Average cost per intent | $0.00104 at list price |
+| Measure | First run | Second run |
+|---|---|---|
+| Task success | 37/43 (86%) | 38/43 (88%) |
+| Constraint violations | 0 | 0 |
+| Average tool calls per intent | 1.9 | 2.6 |
+| Time to answer a request | 1.8 s median, 3.0 s p95 | 2.2 s median, 5.5 s p95 |
+| Average cost per intent | $0.00104 at list price | $0.00278 at list price |
 
-**What failed and what we changed**
+The changes below fixed 5 of the 6 first failures. In the second run, 4 requests that had passed now
+failed. Most of that run used the smaller backup model, most likely because of the main model's free
+limits. A second copy running at the same time ended with 37/43.
+
+**What failed first and what we changed**
 
 | Failure | Cause | Change |
 |---|---|---|
@@ -44,6 +49,10 @@ says yes to previews, and checks every cart and order against the raw dataset.
 | "order 15 veg dum biryanis" was refused | The model treated the usual budget as a strict limit | The prompt says a budget is a guide, and code asks for the second yes |
 | It ordered from another restaurant without saying so | The prompt did not cover it | The prompt says to use only the restaurant the user named |
 | It ordered for "something nice", but asked a question for "jain food" | Unclear when to ask and when to act | The prompt has a clear rule for each |
+
+**What still failed in the second run.** For "jain food, gluten free" (3 times), Genie suggested a dish
+but did not add it to the cart. For "make it two" with an empty cart (2 times), it chose a dish
+instead of asking. The prompt now covers the second case, but the evals have not been run again.
 
 **How to read the score.** 17 of the 40 dataset intents ask for food that is not sold in that city,
 such as chicken biryani in Delhi. For those, an honest "not available" or a safe alternative passes.
