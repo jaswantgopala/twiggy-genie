@@ -79,7 +79,11 @@ header `Authorization: Bearer <token>`.
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `clear_cart`,
 `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
 
-`python mcp_demo.py <server address>` places a test order using a real MCP client.
+**Tested with MCP Inspector 1.0.9** on the live server: it connected with a user token and ran
+`search_restaurants`. To try it, run `npx @modelcontextprotocol/inspector@v1-latest`, choose
+Streamable HTTP, and add the address and header above.
+
+`python mcp_demo.py <server address>` uses the official Python MCP client to place a full test order.
 
 ## Run it yourself
 
