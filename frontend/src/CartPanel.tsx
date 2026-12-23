@@ -28,7 +28,9 @@ export function CartPanel({ version, busy, onChange, onReview }: Props) {
     let old = false // a slow answer must not replace a newer one
     call<Cart>('GET', '/api/cart').then(
       (fresh) => {
-        if (!old) setCart(fresh)
+        if (old) return
+        setCart(fresh)
+        setError('')
       },
       () => {}, // the chat already shows connection problems
     )
@@ -68,6 +70,11 @@ export function CartPanel({ version, busy, onChange, onReview }: Props) {
         <b>Cart</b>
         <span aria-live="polite">{count ? `${count} · ₹${cart!.total}` : 'Empty'}</span>
       </summary>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {count === 0 ? (
         <p className="muted">Dishes appear here when Genie adds them.</p>
       ) : (
@@ -124,7 +131,6 @@ export function CartPanel({ version, busy, onChange, onReview }: Props) {
           </div>
         </>
       )}
-      {error && <p className="error">{error}</p>}
     </details>
   )
 }
