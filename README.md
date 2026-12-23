@@ -12,6 +12,8 @@ it against your diet and allergies, shows you the order, and places it when you 
 
 The free server sleeps when nobody uses it, so the first request can take about 30 seconds.
 
+![The home page: safe dishes on the left, Genie and the cart on the right](docs/home.jpg)
+
 ## What it does
 
 - **Food ordering API:** accounts, search, menus, cart, orders, live order status and cancelling.
@@ -20,7 +22,9 @@ The free server sleeps when nobody uses it, so the first request can take about 
   vague, and shows each step it takes.
 - **Safety in code, not in the prompt:** diet, allergens, spending limits and the final yes. Orders
   above ₹2,000 or your usual budget need a second yes.
-- **Live cart:** it updates beside the chat after every tool call, and you can change it by hand.
+- **Food dashboard:** search, cuisines and dish cards that show only safe food for your profile. The
+  cart updates after every tool call, and you can change it by hand. Photos are examples from
+  Unsplash.
 - **Also:** English and Hinglish, voice input in browsers that support it, and phone and dark
   layouts.
 
