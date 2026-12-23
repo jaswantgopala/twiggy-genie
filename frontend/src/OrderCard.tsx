@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { call, type Item, type Order, type Preview } from './api'
+import { DishPhoto } from './DishPhoto'
 
 const STAGES = {
   PLACED: 'Placed',
@@ -15,7 +16,8 @@ function Items({ items, total }: { items: Item[]; total: number }) {
     <ul className="items">
       {items.map((item) => (
         <li key={item.dish_id}>
-          <span>
+          <DishPhoto name={item.name} />
+          <span className="name">
             {item.quantity} × {item.name}
           </span>
           <span>₹{item.line_total}</span>

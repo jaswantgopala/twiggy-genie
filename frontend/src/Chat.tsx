@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { call, chat, SignedOut, type Order, type Preview, type ToolStep } from './api'
+import { Browse } from './Browse'
 import { CartPanel } from './CartPanel'
 import { OrderCard, PreviewCard } from './OrderCard'
+import { useCart } from './useCart'
 
 type Message = {
   role: 'user' | 'assistant'
@@ -69,7 +71,9 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   const [listening, setListening] = useState(false)
   const [cartVersion, setCartVersion] = useState(0)
   const input = useRef<HTMLInputElement>(null)
-  const end = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<'food' | 'genie'>('food') // a phone shows one at a time
+  const cart = useCart(cartVersion, forgetPreview)
 
   useEffect(() => {
     call<Message[]>('GET', '/api/chat').then(setMessages, (problem) => {
@@ -77,9 +81,15 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     })
   }, [onSignedOut])
 
+  // Keep the newest message in sight: the Yes button appears last, and the cart can take some room.
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages])
+    const box = list.current!
+    const toEnd = () => box.scrollTo({ top: box.scrollHeight })
+    toEnd()
+    const watcher = new ResizeObserver(toEnd)
+    watcher.observe(box)
+    return () => watcher.disconnect()
+  }, [messages, view, busy])
 
   function updateLast(change: (last: Message) => Partial<Message>) {
     setMessages((all) => [...all.slice(0, -1), { ...all.at(-1)!, ...change(all.at(-1)!) }])
@@ -89,6 +99,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     if (busy || !message.trim()) return
     // The server asks a second time only when the first yes was not enough.
     const answeredPreview = messages.at(-1)?.needsYes ?? false
+    setView('genie')
     setBusy(true)
     setText('')
     setMessages((all) => [
@@ -148,13 +159,29 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   }
 
   return (
-    <div className="chat-page">
-      <main className="chat">
-        <div className="messages">
+    <div className={`home show-${view}`}>
+      <div className="views">
+        <button aria-pressed={view === 'food'} onClick={() => setView('food')}>
+          Food
+        </button>
+        <button aria-pressed={view === 'genie'} onClick={() => setView('genie')}>
+          Ask Genie
+        </button>
+      </div>
+      <Browse state={cart} busy={busy} onAsk={say} />
+      <section className="chat" aria-label="Genie">
+        <div className="heading">
+          <h2>Ask Genie</h2>
+          {messages.length > 0 && (
+            <button className="link" onClick={startAgain} disabled={busy}>
+              New chat
+            </button>
+          )}
+        </div>
+        <div className="messages" ref={list}>
           {messages.length === 0 && (
             <section className="welcome">
-              <h2>What are you craving?</h2>
-              <p>Say it any way you like. Genie follows your diet and allergies every time.</p>
+              <p>Say what you want, any way you like. Genie finds it and orders when you say yes.</p>
               <div className="ideas">
                 {IDEAS.map((idea) => (
                   <button key={idea} className="chip" onClick={() => say(idea)}>
@@ -182,7 +209,6 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
               {m.order && <OrderCard order={m.order} />}
             </div>
           ))}
-          <div ref={end} />
         </div>
         <form
           className="composer"
@@ -209,16 +235,10 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
             Send
           </button>
         </form>
-        {messages.length > 0 && (
-          <button className="link" onClick={startAgain} disabled={busy}>
-            Start a new chat
-          </button>
-        )}
-      </main>
+      </section>
       <CartPanel
-        version={cartVersion}
+        state={cart}
         busy={busy}
-        onChange={forgetPreview}
         onReview={() => say('Show me the order for what is in my cart')}
       />
     </div>
