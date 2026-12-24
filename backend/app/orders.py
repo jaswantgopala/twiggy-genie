@@ -8,12 +8,16 @@ import json
 import math
 import secrets
 import time
+from collections.abc import AsyncIterator
 from enum import Enum
 
+import anyio
+from anyio.to_thread import run_sync
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import db as database
 from app.cart import _empty, cart_out, lock_cart
 from app.config import settings
 from app.models import Cart, Order, OrderPreview, User
@@ -21,6 +25,8 @@ from app.search import RESTAURANTS, ShopError
 from app.shop_schemas import CartItemOut, CartOut
 
 PREVIEW_SECONDS = 5 * 60
+LIVE_CHECK_SECONDS = 2
+LIVE_MAX_SECONDS = 10 * 60  # then the page connects again, which checks its token again
 
 
 class Status(str, Enum):
@@ -226,6 +232,28 @@ def list_orders(db: Session, user: User) -> list[OrderOut]:
     """The user's 10 newest orders."""
     query = select(Order).where(Order.user_id == user.id).order_by(Order.placed_at.desc())
     return [order_out(order) for order in db.scalars(query.limit(10))]
+
+
+def _read_orders(user: User) -> list[OrderOut]:
+    with database.SessionLocal() as session:  # held only for this one read
+        return list_orders(session, user)
+
+
+async def live_orders(user: User) -> AsyncIterator[str]:
+    """Server-sent events: each order as it is now, then again every time it changes.
+
+    Ends when nothing is on its way."""
+    sent: dict[str, OrderOut] = {}
+    for _ in range(LIVE_MAX_SECONDS // LIVE_CHECK_SECONDS):
+        current = await run_sync(_read_orders, user)
+        for order in current:
+            if sent.get(order.id) != order:
+                sent[order.id] = order
+                yield f"data: {order.model_dump_json()}\n\n"
+        if all(order.status in {Status.CANCELLED, Status.DELIVERED} for order in current):
+            return
+        yield ": still connected\n\n"
+        await anyio.sleep(LIVE_CHECK_SECONDS)
 
 
 def cancel_order(db: Session, user: User, order_id: str) -> OrderOut:

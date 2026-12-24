@@ -28,7 +28,8 @@ The web API, the MCP server and Genie all call the same shop functions, so no wa
 |---|---|
 | `rules.py` | Diet, allergen, area, limit and delivery-time rules. No AI and no database |
 | `catalog.py`, `search.py` | Loads the dataset; search and menus for one user |
-| `cart.py`, `orders.py` | Cart, preview, confirmation, order status |
+| `cart.py`, `orders.py` | Cart, preview, confirmation, order status, live updates |
+| `ideas.py` | Dishes for the time of day, and the user's usual dish |
 | `mcp_server.py` | The 10 MCP tools |
 | `genie.py`, `llm.py` | The agent, and the calls to the AI model |
 | `auth.py` | Passwords, tokens, rate limits |

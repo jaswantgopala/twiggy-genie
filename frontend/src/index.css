@@ -217,6 +217,14 @@ legend {
   border-color: var(--brand);
   color: var(--brand-text);
 }
+.chip.usual {
+  border-color: var(--brand);
+  text-align: left;
+}
+.chat-tools {
+  display: flex;
+  gap: 16px;
+}
 
 .chat {
   min-height: 0;

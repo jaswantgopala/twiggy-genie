@@ -25,8 +25,14 @@ The free server sleeps when nobody uses it, so the first request can take about 
 - **Food dashboard:** search, cuisines and dish cards that show only safe food for your profile. The
   cart updates after every tool call, and you can change it by hand. Photos are examples from
   Unsplash.
-- **Also:** English and Hinglish, voice input in browsers that support it, and phone and dark
-  layouts.
+- **Live tracking:** the server pushes every order change to the page with server-sent events. If the
+  connection fails, the page asks every few seconds instead.
+- **Your usual:** Genie knows the dish you order most, and offers it only while it still fits your
+  diet, allergies and city.
+- **Ideas for the time of day:** breakfast, lunch, snack or dinner ideas that are sold in your city
+  and safe for you.
+- **Voice:** speak to Genie, and switch on "Voice" to hear the replies, in browsers that support it.
+- **Also:** English and Hinglish, and phone and dark layouts.
 
 ## Eval results
 
@@ -113,7 +119,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Run the 119 tests, which need no key or internet, and the evals, which use about 100 AI requests:
+Run the 137 tests, which need no key or internet, and the evals, which use about 100 AI requests:
 
 ```powershell
 cd backend

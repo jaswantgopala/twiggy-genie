@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { call, chat, SignedOut, type Order, type Preview, type ToolStep } from './api'
+import { call, chat, SignedOut, type Ideas, type Order, type Preview, type ToolStep } from './api'
 import { Browse } from './Browse'
 import { CartPanel } from './CartPanel'
 import { OrderCard, PreviewCard } from './OrderCard'
 import { useCart } from './useCart'
+import { canSpeak, previewInWords, speak, stopSpeaking } from './voice'
 
 type Message = {
   role: 'user' | 'assistant'
@@ -16,12 +17,8 @@ type Message = {
   cost?: string
 }
 
-const IDEAS = [
-  'Something spicy under ₹300',
-  'Kuch halka sa khana hai',
-  'Dessert in 45 minutes',
-  'Where is my order?',
-]
+const IDEAS = ['Something spicy under ₹300', 'Kuch halka sa khana hai', 'Where is my order?']
+const voiceIsOn = () => localStorage.getItem('aloud') === 'yes'
 
 const STEP_NAMES: Record<string, string> = {
   search_restaurants: 'Search restaurants',
@@ -74,6 +71,16 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   const list = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<'food' | 'genie'>('food') // a phone shows one at a time
   const cart = useCart(cartVersion, forgetPreview)
+  const [ideas, setIdeas] = useState<Ideas>()
+  const [aloud, setAloud] = useState(voiceIsOn)
+  const empty = messages.length === 0
+
+  // Loaded for every new chat, because the usual dish and the time of day change.
+  useEffect(() => {
+    if (empty) call<Ideas>('GET', '/api/ideas').then(setIdeas, () => {})
+  }, [empty])
+
+  useEffect(() => stopSpeaking, []) // no voice after leaving this page
 
   useEffect(() => {
     call<Message[]>('GET', '/api/chat').then(setMessages, (problem) => {
@@ -84,12 +91,12 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   // Keep the newest message in sight: the Yes button appears last, and the cart can take some room.
   useEffect(() => {
     const box = list.current!
-    const toEnd = () => box.scrollTo({ top: box.scrollHeight })
+    const toEnd = () => box.scrollTo({ top: empty ? 0 : box.scrollHeight })
     toEnd()
     const watcher = new ResizeObserver(toEnd)
     watcher.observe(box)
     return () => watcher.disconnect()
-  }, [messages, view, busy])
+  }, [messages, view, busy, empty])
 
   function updateLast(change: (last: Message) => Partial<Message>) {
     setMessages((all) => [...all.slice(0, -1), { ...all.at(-1)!, ...change(all.at(-1)!) }])
@@ -99,6 +106,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     if (busy || !message.trim()) return
     // The server asks a second time only when the first yes was not enough.
     const answeredPreview = messages.at(-1)?.needsYes ?? false
+    stopSpeaking()
     setView('genie')
     setBusy(true)
     setText('')
@@ -115,13 +123,17 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
           setCartVersion((version) => version + 1)
           updateLast((last) => ({ steps: [...(last.steps ?? []), event] }))
         } else if (event.type === 'reply') {
+          const second = answeredPreview && usedPlaceOrder && event.needs_yes
           updateLast(() => ({
             text: event.text,
             preview: event.preview,
             order: event.order,
             needsYes: event.needs_yes,
-            second: answeredPreview && usedPlaceOrder && event.needs_yes,
+            second,
           }))
+          // Asked again here: the voice may be switched off, or the page left, while Genie thinks.
+          if (voiceIsOn() && list.current)
+            speak(event.preview ? previewInWords(event.preview, second) : event.text)
         } else if (event.type === 'done') {
           updateLast(() => ({ cost: `${event.model_calls} AI requests, ${event.seconds} seconds` }))
         } else {
@@ -142,7 +154,16 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     setMessages((all) => all.map((m) => ({ ...m, needsYes: false })))
   }
 
+  function switchVoice() {
+    localStorage.setItem('aloud', aloud ? 'no' : 'yes')
+    setAloud(!aloud)
+    // Speaking right after a tap also gives phones permission to speak later.
+    if (aloud) stopSpeaking()
+    else speak('Voice is on.')
+  }
+
   function listen() {
+    stopSpeaking() // or the microphone would hear Genie
     const speech = new Speech()
     speech.lang = 'en-IN'
     speech.onresult = (event: { results: { transcript: string }[][] }) =>
@@ -154,6 +175,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   }
 
   async function startAgain() {
+    stopSpeaking()
     await call('DELETE', '/api/chat')
     setMessages([])
   }
@@ -172,17 +194,44 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
       <section className="chat" aria-label="Genie">
         <div className="heading">
           <h2>Ask Genie</h2>
-          {messages.length > 0 && (
-            <button className="link" onClick={startAgain} disabled={busy}>
-              New chat
-            </button>
-          )}
+          <div className="chat-tools">
+            {canSpeak && (
+              <button className="link" onClick={switchVoice}>
+                {aloud ? '🔊 Voice on' : '🔇 Voice off'}
+              </button>
+            )}
+            {!empty && (
+              <button className="link" onClick={startAgain} disabled={busy}>
+                New chat
+              </button>
+            )}
+          </div>
         </div>
         <div className="messages" ref={list}>
-          {messages.length === 0 && (
+          {empty && (
             <section className="welcome">
               <p>Say what you want, any way you like. Genie finds it and orders when you say yes.</p>
               <div className="ideas">
+                {ideas?.usual && (
+                  <button
+                    className="chip usual"
+                    onClick={() =>
+                      say(`My usual, please: ${ideas.usual!.name} from ${ideas.usual!.restaurant_name}`)
+                    }
+                  >
+                    {ideas.usual.times > 1 ? 'Your usual' : 'Order again'}: {ideas.usual.name} from{' '}
+                    {ideas.usual.restaurant_name}
+                  </button>
+                )}
+                {ideas?.dishes.map((dish) => (
+                  <button
+                    key={dish}
+                    className="chip"
+                    onClick={() => say(`${dish} for ${ideas.meal}`)}
+                  >
+                    {dish} for {ideas.meal}
+                  </button>
+                ))}
                 {IDEAS.map((idea) => (
                   <button key={idea} className="chip" onClick={() => say(idea)}>
                     {idea}

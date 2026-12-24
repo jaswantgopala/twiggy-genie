@@ -33,6 +33,12 @@ export type Profile = {
   address?: string
 }
 
+export type Ideas = {
+  meal: string
+  dishes: string[]
+  usual: { name: string; restaurant_name: string; times: number } | null
+}
+
 export type ToolStep = { name: string; ok: boolean; arguments: Record<string, unknown> }
 
 export type ChatEvent =
@@ -63,7 +69,12 @@ function explain(status: number, body: { detail?: unknown; message?: string }): 
   return `Something went wrong (${status}).`
 }
 
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<Response> {
   const token = getToken()
   let reply: Response
   try {
@@ -74,6 +85,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
+      signal,
     })
   } catch {
     throw new Error('Cannot reach the server. It may be waking up, so try again in a minute.')
@@ -86,6 +98,35 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const reply = await send(method, path, body)
   return reply.status === 204 ? (undefined as T) : reply.json()
+}
+
+/**
+ * Reports each order now and every time it changes, until nothing is on its way (server-sent events).
+ * We read them with fetch, because EventSource would need the token in the web address.
+ */
+export async function liveOrders(signal: AbortSignal, onOrder: (order: Order) => void) {
+  const stop = new AbortController()
+  const abort = () => stop.abort()
+  signal.addEventListener('abort', abort)
+  // The server writes every 2 seconds, so 15 quiet seconds mean the connection is lost.
+  let quiet = setTimeout(abort, 15000)
+  try {
+    const reply = await send('GET', '/api/orders/live', undefined, stop.signal)
+    const reader = reply.body!.pipeThrough(new TextDecoderStream()).getReader()
+    let waiting = ''
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      clearTimeout(quiet)
+      quiet = setTimeout(abort, 15000)
+      const events = (waiting + value).split('\n\n')
+      waiting = events.pop()! // the last event may be incomplete
+      for (const event of events) if (event.startsWith('data: ')) onOrder(JSON.parse(event.slice(6)))
+    }
+  } finally {
+    clearTimeout(quiet)
+    signal.removeEventListener('abort', abort)
+  }
 }
 
 /** Sends a message and reports each event as soon as it arrives. */

@@ -2,11 +2,12 @@
 from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
-from app import cart, orders, search
+from app import cart, ideas, orders, search
 from app.auth import CurrentUser
 from app.db import Db
+from app.ideas import IdeasOut
 from app.orders import OrderOut, PlaceOrder, PlaceOut, PreviewOut
 from app.search import ShopError
 from app.shop_schemas import (
@@ -30,6 +31,11 @@ def search_restaurants(filters: Annotated[SearchFilters, Query()], user: Current
 @router.get("/restaurants/{restaurant_id}/menu")
 def get_menu(restaurant_id: str, user: CurrentUser) -> MenuOut:
     return search.get_menu(user, restaurant_id)
+
+
+@router.get("/ideas")
+def get_ideas(user: CurrentUser, db: Db) -> IdeasOut:
+    return ideas.get_ideas(db, user)
 
 
 @router.get("/cart")
@@ -65,6 +71,17 @@ def place_order(body: PlaceOrder, user: CurrentUser, db: Db) -> PlaceOut:
 @router.get("/orders")
 def list_orders(user: CurrentUser, db: Db) -> list[OrderOut]:
     return orders.list_orders(db, user)
+
+
+@router.get("/orders/live")  # must stay above /orders/{order_id}
+def live_orders(user: CurrentUser, db: Db) -> StreamingResponse:
+    """Order updates as server-sent events, so the page does not have to keep asking."""
+    db.close()  # this answer stays open for minutes and must not hold a database connection
+    return StreamingResponse(
+        orders.live_orders(user),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/orders/{order_id}")

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { call, type Item, type Order, type Preview } from './api'
 import { DishPhoto } from './DishPhoto'
+import { watchOrders } from './live'
 
 const STAGES = {
   PLACED: 'Placed',
@@ -66,11 +67,9 @@ export function OrderCard({ order: first }: { order: Order }) {
 
   useEffect(() => {
     if (finished) return
-    const timer = setInterval(() => {
-      // A missed update does not matter: the next one comes in 5 seconds.
-      call<Order>('GET', `/api/orders/${first.id}`).then(setOrder, () => {})
-    }, 5000)
-    return () => clearInterval(timer)
+    return watchOrders((fresh) => {
+      if (fresh.id === first.id) setOrder(fresh)
+    })
   }, [first.id, finished])
 
   async function cancel() {
