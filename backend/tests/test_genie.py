@@ -292,3 +292,46 @@ def test_review_button_does_not_count_as_the_second_yes(new_chat, model):
     assert say("Review my order", review=True)["needs_yes"]
     assert say("yes")["needs_yes"]
     assert say.orders() == []
+
+
+FAKE = "**Dragon Express 9**\n- 2 × Dal Makhani: ₹818\n\n**Total: ₹818**\nReply **yes** to confirm."
+
+
+def test_swap_shows_a_real_order_when_the_ai_only_writes_one(new_chat, model):
+    """The AI copied the look of an order in plain text, so there was no Yes button."""
+    say = new_chat()
+    model.script = list(ORDER)
+    say("I want medu vada")
+    model.script = [("update_cart_item", {"dish_id": "D0017", "quantity": 2}), FAKE]
+    shown = say("make it two")
+    assert shown["tools"] == ["update_cart_item", "preview_order"]
+    assert shown["needs_yes"] and shown["preview"]["cart"]["total"] == 572
+    assert "Dragon" not in shown["text"]  # code writes the order, not the AI
+    assert "Order placed" in say("yes")["text"]
+
+
+def test_a_written_order_becomes_real_even_if_the_cart_did_not_change(new_chat, model):
+    say = new_chat()
+    model.script = list(ORDER)
+    say("I want medu vada")
+    model.script = [FAKE]
+    shown = say("show me that again")
+    assert shown["needs_yes"] and shown["preview"]["cart"]["total"] == 286
+    assert "Dragon" not in shown["text"]
+
+
+def test_a_written_order_with_an_empty_cart_is_not_shown(new_chat, model):
+    say = new_chat()
+    model.script = [FAKE]
+    shown = say("order dal")
+    assert not shown["needs_yes"] and "Dragon" not in shown["text"]
+    assert "empty" in shown["text"]
+
+
+def test_normal_answers_do_not_become_orders(new_chat, model):
+    say = new_chat()
+    model.script = list(ORDER)
+    say("I want medu vada")
+    for text in ("Yes, it is vegetarian.", "Would you like sweet or spicy?"):
+        model.script = [text]
+        assert say("a question")["text"] == text

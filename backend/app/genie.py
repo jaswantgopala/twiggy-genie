@@ -80,6 +80,11 @@ YES_EXTRAS = {
     "hai", "kar", "karo", "kardo", "genie", "that", "is", "fine", "good", "great",
 }
 
+# The AI has seen our order previews and sometimes writes a fake one, which has no Yes button.
+FAKE_PREVIEW = re.compile(
+    r"\b(reply|say|type)\W+(with\W+)?yes\b|\byes\W+to\W+(confirm|place)|\bplace (this|the|your) order\?",
+    re.I,
+)
 
 CUISINES = {restaurant.cuisine.lower() for restaurant in RESTAURANTS.values()}
 LIMITS = {"max_price", "max_total", "max_minutes", "min_rating"}
@@ -344,6 +349,17 @@ async def run_turn(
                 content = answer.message.get("content") or ""
                 if not tool_calls:
                     reply = content.strip() or reply
+                    fake = FAKE_PREVIEW.search(content)
+                    if cart_ready or fake:
+                        # It filled the cart but forgot the preview, so code makes the real one.
+                        preview, summary = await call("preview_order", {})
+                        yield {"type": "tool", "name": "preview_order", "arguments": {},
+                               "ok": preview is not None, "result": summary}
+                        if preview:
+                            next_id = preview["confirmation_id"]
+                            reply = preview_text(preview)
+                        elif fake:
+                            reply = f"I couldn't prepare the order. {summary.split(': ', 1)[-1]}"
                     break
                 calls = []
                 for tool_call in tool_calls:
