@@ -173,3 +173,48 @@ def test_cancel_early_but_not_late(shopper, clock):
     late = place(user, preview(user)).json()["order"]
     clock.skip(late["minutes_left"] / 2)
     assert user("POST", f"/orders/{late['id']}/cancel").json()["code"] == "TOO_LATE_TO_CANCEL"
+
+def test_two_yeses_at_the_same_moment_make_one_order(tmp_path):
+    """Uses a real file and real threads, because the danger is in the timing."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app import cart
+    from app.db import Base
+    from app.models import Order, User
+    from app.schemas import CITY_CENTRES
+    from app.shop_schemas import AddItem
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'race.db'}", connect_args={"timeout": 20})
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(engine, expire_on_commit=False)
+    lat, lng = CITY_CENTRES["Bengaluru"]
+    for round_number in range(8):
+        user_id = f"u{round_number}"
+        with sessions() as db:
+            user = User(id=user_id, address="12 MG Road", city="Bengaluru", lat=lat, lng=lng,
+                        diet="veg", allergens=[])
+            db.add(user)
+            db.commit()
+            cart.add_to_cart(db, user, AddItem(dish_id="D0017"))
+            confirmation_id = orders.preview_order(db, user).confirmation_id
+        together = Barrier(4)
+
+        def say_yes(_):
+            with sessions() as db:
+                user = db.get(User, user_id)
+                together.wait()
+                try:
+                    return orders.place_order(db, user, confirmation_id).result.value
+                except orders.ShopError as error:
+                    return error.code
+
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(say_yes, range(4)))
+        assert results.count("PLACED") == 1, results
+        with sessions() as db:
+            assert db.query(Order).filter_by(user_id=user_id).count() == 1
+    engine.dispose()

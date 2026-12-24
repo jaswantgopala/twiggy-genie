@@ -463,6 +463,12 @@ legend {
   display: flex;
   gap: 8px;
 }
+@media (max-width: 600px) {
+  /* No room for both, and Place order shows the order first anyway. */
+  .cart-bar .review {
+    display: none;
+  }
+}
 .cart-toggle {
   flex: 1;
   display: flex;

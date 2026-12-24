@@ -3,10 +3,16 @@ import { DishPhoto } from './DishPhoto'
 import { Stepper } from './Stepper'
 import type { CartState } from './useCart'
 
-type Props = { state: CartState; busy: boolean; onReview: () => void }
+type Props = {
+  state: CartState
+  busy: boolean
+  yes: string | null // the text of the Yes button, while an order is waiting for one
+  onReview: () => void
+  onYes: () => void
+}
 
 /** One line with the total. It opens to show the dishes, and it is hidden while the cart is empty. */
-export function CartPanel({ state, busy, onReview }: Props) {
+export function CartPanel({ state, busy, yes, onReview, onYes }: Props) {
   const { cart, error, setQuantity, empty } = state
   const [open, setOpen] = useState(false)
 
@@ -75,8 +81,14 @@ export function CartPanel({ state, busy, onReview }: Props) {
                 <span className="muted">{open ? 'Hide cart' : 'View cart'}</span>
               </span>
             </button>
-            <button className="primary" disabled={locked} onClick={onReview}>
-              Review order
+            {!yes && (
+              <button className="review" disabled={locked} onClick={onReview}>
+                Review
+              </button>
+            )}
+            {/* The first press shows the order. Only a press after that says yes to it. */}
+            <button className="primary" disabled={locked} onClick={yes ? onYes : onReview}>
+              {yes ?? 'Place order'}
             </button>
           </div>
         </>

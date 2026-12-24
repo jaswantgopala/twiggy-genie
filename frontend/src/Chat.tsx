@@ -67,6 +67,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
   const [cartVersion, setCartVersion] = useState(0)
+  const sending = useRef(false) // changes at once, unlike `busy`, so a double click sends one message
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<'food' | 'genie'>('food') // a phone shows one at a time
@@ -74,6 +75,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   const [ideas, setIdeas] = useState<Ideas>()
   const [aloud, setAloud] = useState(voiceIsOn)
   const empty = messages.length === 0
+  const waiting = messages.at(-1)?.needsYes ? messages.at(-1) : undefined
 
   // Loaded for every new chat, because the usual dish and the time of day change.
   useEffect(() => {
@@ -103,7 +105,8 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   }
 
   async function say(message: string, review = false) {
-    if (busy || !message.trim()) return
+    if (sending.current || !message.trim()) return
+    sending.current = true
     // The server asks a second time only when the first yes was not enough.
     const answeredPreview = messages.at(-1)?.needsYes ?? false
     stopSpeaking()
@@ -144,6 +147,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
       if (problem instanceof SignedOut) return onSignedOut()
       updateLast(() => ({ text: (problem as Error).message }))
     } finally {
+      sending.current = false
       setBusy(false)
       input.current?.focus()
     }
@@ -288,7 +292,9 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
       <CartPanel
         state={cart}
         busy={busy}
+        yes={waiting ? (waiting.second ? 'Yes, I’m sure' : 'Yes, place order') : null}
         onReview={() => say('Review my order', true)}
+        onYes={() => say('yes')}
       />
     </div>
   )

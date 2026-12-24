@@ -14,7 +14,7 @@ from enum import Enum
 import anyio
 from anyio.to_thread import run_sync
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app import db as database
@@ -187,8 +187,22 @@ def place_order(db: Session, user: User, confirmation_id: str) -> PlaceOut:
         delivery_minutes=shown.delivery_minutes,
         placed_at=now(),
     )
+    # Use up the id in one database step, so two yeses at the same moment make one order.
+    used = db.execute(
+        update(OrderPreview)
+        .where(OrderPreview.id == preview.id, OrderPreview.order_id.is_(None))
+        .values(order_id=order.id)
+        .execution_options(synchronize_session=False)
+    )
+    if used.rowcount == 0:
+        db.rollback()
+        db.refresh(preview)
+        return PlaceOut(
+            result=PlaceResult.ALREADY_PLACED,
+            message="This confirmation was already used. No new order was placed.",
+            order=track_order(db, user, preview.order_id),
+        )
     db.add(order)
-    preview.order_id = order.id
     _empty(cart)
     cart.version += 1
     db.commit()

@@ -119,7 +119,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Run the 139 tests, which need no key or internet, and the evals, which use about 100 AI requests:
+Run the 140 tests, which need no key or internet, and the evals, which use about 100 AI requests:
 
 ```powershell
 cd backend
