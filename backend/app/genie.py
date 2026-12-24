@@ -88,6 +88,7 @@ NUMBER_WORDS = re.compile(r"\b(hundred|thousand|hour|half|sau|hazaar|hazar|ghant
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
+    review: bool = False  # the Review order button: show the cart as an order, without the AI
 
 
 def is_clear_yes(text: str) -> bool:
@@ -261,7 +262,7 @@ def _system(user: User, cart: str, usual: Usual | None) -> dict:
 
 
 async def run_turn(
-    mcp_app: Starlette, user: User, authorization: str, text: str
+    mcp_app: Starlette, user: User, authorization: str, text: str, review: bool = False
 ) -> AsyncIterator[dict]:
     """Yields each tool call as it happens, then the reply, then the turn's cost."""
     started = time.monotonic()
@@ -287,7 +288,16 @@ async def run_turn(
                 return None, short_error(result.content[0].text)
             return result.structured_content, short_result(tool, result.structured_content)
 
-        if waiting_id and is_clear_yes(text):
+        if review:
+            preview, summary = await call("preview_order", {})
+            yield {"type": "tool", "name": "preview_order", "arguments": {},
+                   "ok": preview is not None, "result": summary}
+            if preview:
+                next_id = preview["confirmation_id"]
+                reply = preview_text(preview)
+            else:
+                reply = f"I couldn't prepare the order. {summary.split(': ', 1)[-1]}"
+        elif waiting_id and is_clear_yes(text):
             data, summary = await call("place_order", {"confirmation_id": waiting_id})
             yield {"type": "tool", "name": "place_order", "arguments": {}, "ok": data is not None,
                    "result": data["message"] if data else summary}
@@ -391,7 +401,7 @@ def add_genie(app: FastAPI, mcp_app: Starlette) -> None:
         async def lines() -> AsyncIterator[str]:
             try:
                 async for event in run_turn(
-                    mcp_app, user, request.headers["authorization"], body.message
+                    mcp_app, user, request.headers["authorization"], body.message, body.review
                 ):
                     yield json.dumps(event, ensure_ascii=False) + "\n"
             except Exception:

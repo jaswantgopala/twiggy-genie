@@ -130,8 +130,12 @@ export async function liveOrders(signal: AbortSignal, onOrder: (order: Order) =>
 }
 
 /** Sends a message and reports each event as soon as it arrives. */
-export async function chat(message: string, onEvent: (event: ChatEvent) => void) {
-  const reply = await send('POST', '/api/chat', { message })
+export async function chat(
+  message: string,
+  review: boolean,
+  onEvent: (event: ChatEvent) => void,
+) {
+  const reply = await send('POST', '/api/chat', { message, review })
   const reader = reply.body!.pipeThrough(new TextDecoderStream()).getReader()
   let waiting = ''
   for (;;) {

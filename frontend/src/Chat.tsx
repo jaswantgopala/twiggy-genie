@@ -102,7 +102,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     setMessages((all) => [...all.slice(0, -1), { ...all.at(-1)!, ...change(all.at(-1)!) }])
   }
 
-  async function say(message: string) {
+  async function say(message: string, review = false) {
     if (busy || !message.trim()) return
     // The server asks a second time only when the first yes was not enough.
     const answeredPreview = messages.at(-1)?.needsYes ?? false
@@ -117,7 +117,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     ])
     let usedPlaceOrder = false
     try {
-      await chat(message, (event) => {
+      await chat(message, review, (event) => {
         if (event.type === 'tool') {
           usedPlaceOrder ||= event.name === 'place_order'
           setCartVersion((version) => version + 1)
@@ -288,7 +288,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
       <CartPanel
         state={cart}
         busy={busy}
-        onReview={() => say('Show me the order for what is in my cart')}
+        onReview={() => say('Review my order', true)}
       />
     </div>
   )

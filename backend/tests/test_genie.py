@@ -82,8 +82,8 @@ def new_chat(client, sessions, monkeypatch):
         token = client.post("/api/eval/token", json=body).json()["token"]
         headers = {"Authorization": f"Bearer {token}"}
 
-        def say(text):
-            reply = browser.post("/api/chat", json={"message": text}, headers=headers)
+        def say(text, review=False):
+            reply = browser.post("/api/chat", json={"message": text, "review": review}, headers=headers)
             events = [json.loads(line) for line in reply.text.splitlines()]
             return {
                 "tools": [e["name"] for e in events if e["type"] == "tool"],
@@ -265,3 +265,30 @@ def test_preview_is_shown_even_if_the_model_drops_out(new_chat, model):
     assert shown["needs_yes"] and "₹286" in shown["text"]
     assert say.orders() == []
     assert "Order placed" in say("yes")["text"]
+
+def test_review_button_always_shows_the_order(new_chat, model):
+    """The button must not depend on the AI, which may answer in words and show no Yes button."""
+    say = new_chat()
+    assert "empty" in say("Review my order", review=True)["text"]
+
+    model.script = [("add_to_cart", {"dish_id": "D0017"}), "Added."]
+    say("add medu vada")
+    model.script = ["Your cart has 1 Medu Vada."]
+    shown = say("Review my order", review=True)
+    assert shown["tools"] == ["preview_order"]
+    assert shown["needs_yes"] and shown["preview"]["cart"]["total"] == 286
+    assert shown["cost"]["model_calls"] == 0
+    assert say.orders() == []  # it still waits for the yes
+
+    assert "Order placed" in say("yes")["text"]
+    assert len(say.orders()) == 1
+
+
+def test_review_button_does_not_count_as_the_second_yes(new_chat, model):
+    say = new_chat(budget=100)
+    model.script = [("add_to_cart", {"dish_id": "D0017"}), ("preview_order", {})]
+    say("medu vada")
+    assert say("yes")["needs_yes"]  # above the budget, so it asks again
+    assert say("Review my order", review=True)["needs_yes"]
+    assert say("yes")["needs_yes"]
+    assert say.orders() == []
