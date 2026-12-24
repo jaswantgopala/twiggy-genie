@@ -15,6 +15,7 @@ from app.db import get_db
 from app.genie import (
     add_genie,
     chat_limiter,
+    dish_to_replace,
     is_clear_yes,
     model_tools,
     without_inventions,
@@ -335,3 +336,91 @@ def test_normal_answers_do_not_become_orders(new_chat, model):
     for text in ("Yes, it is vegetarian.", "Would you like sweet or spicy?"):
         model.script = [text]
         assert say("a question")["text"] == text
+
+
+# --- Swapping one dish for another ---
+
+VADA = {"dish_id": "D1", "name": "Medu Vada (Regular)"}
+KADAI = {"dish_id": "D2", "name": "Kadai Paneer (Combo)"}
+BUTTER = {"dish_id": "D3", "name": "Paneer Butter Masala"}
+DAL = {"dish_id": "D4", "name": "Dal Makhani"}
+
+
+@pytest.mark.parametrize(
+    "text, cart, old",
+    [
+        ("swap the paneer for something less spicy", [KADAI], "D2"),
+        ("swap the paneer for something less spicy", [KADAI, DAL], "D2"),
+        ("Replace kadai paneer with dal makhani", [KADAI, BUTTER], "D2"),
+        ("change it to paneer butter masala", [DAL], "D4"),
+        ("change to dal", [KADAI], "D2"),
+        ("i want something spicy instead", [VADA], "D1"),
+        ("dal instead of the vada", [VADA, KADAI], "D1"),
+        ("swap the spicy one for dal", [KADAI], "D2"),
+        ("paneer ki jagah dal makhani", [KADAI, VADA], "D2"),
+        ("isko badal do, dal de do", [KADAI], "D2"),
+        ("Can you replace the vadas?", [VADA, DAL], "D1"),
+        # Not clear enough to remove anything, so code leaves the cart alone.
+        ("swap the paneer for dal", [KADAI, BUTTER], None),
+        ("swap it for dal", [KADAI, DAL], None),
+        ("swap the biryani for dal", [KADAI], None),
+        ("dal instead of biryani", [KADAI], None),
+        ("also add dal instead", [KADAI], None),
+        ("don't change the paneer, add dal", [KADAI], None),
+        ("add dal makhani", [KADAI], None),
+        ("make it two", [KADAI], None),
+        ("swap the paneer", [], None),
+    ],
+)
+def test_which_dish_a_swap_takes_out(text, cart, old):
+    assert dish_to_replace(text, cart) == old
+
+
+def names(reply):
+    return [(i["dish_id"], i["quantity"]) for i in reply["preview"]["cart"]["items"]]
+
+
+def test_swap_removes_the_old_dish_even_if_the_ai_forgets(new_chat, model):
+    say = new_chat()
+    model.script = [("add_to_cart", {"dish_id": "D0001", "quantity": 2}), ("preview_order", {})]
+    say("two mysore masala dosa")
+    model.script = [
+        ("search_restaurants", {"max_spice": 1}),
+        ("add_to_cart", {"dish_id": "D0003", "quantity": 2}),
+        ("preview_order", {}),
+    ]
+    shown = say("swap the dosa for something less spicy")
+    assert names(shown) == [("D0003", 2)]
+    assert shown["tools"] == [
+        "search_restaurants", "add_to_cart", "update_cart_item", "preview_order",
+    ]
+    assert shown["needs_yes"] and say.orders() == []
+
+
+def test_swap_when_the_ai_removes_the_old_dish_itself(new_chat, model):
+    for before in (True, False):  # it may remove the old dish first or last
+        say = new_chat()
+        model.script = [("add_to_cart", {"dish_id": "D0001"}), ("preview_order", {})]
+        say("mysore masala dosa")
+        steps = [
+            ("update_cart_item", {"dish_id": "D0001", "quantity": 0}),
+            ("add_to_cart", {"dish_id": "D0003"}),
+        ]
+        model.script = (steps if before else steps[::-1]) + [("preview_order", {})]
+        assert names(say("swap the dosa for upma")) == [("D0003", 1)]
+
+
+def test_adding_a_dish_keeps_the_others(new_chat, model):
+    say = new_chat()
+    model.script = [("add_to_cart", {"dish_id": "D0001"}), ("preview_order", {})]
+    say("mysore masala dosa")
+    model.script = [("add_to_cart", {"dish_id": "D0003"}), ("preview_order", {})]
+    assert names(say("add upma too")) == [("D0001", 1), ("D0003", 1)]
+
+
+def test_a_refused_swap_keeps_the_old_dish(new_chat, model):
+    say = new_chat(allergens=["gluten"])
+    model.script = [("add_to_cart", {"dish_id": "D0010"}), ("preview_order", {})]
+    say("lemon rice")
+    model.script = [("add_to_cart", {"dish_id": "D0002"}), ("preview_order", {})]  # not veg
+    assert names(say("swap the rice for chettinad chicken")) == [("D0010", 1)]

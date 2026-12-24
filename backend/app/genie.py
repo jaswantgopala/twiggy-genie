@@ -22,7 +22,7 @@ from app.auth import CurrentUser, RateLimiter
 from app.ideas import Usual, find_usual, india_time
 from app.mcp_server import mcp
 from app.models import Chat, User
-from app.search import RESTAURANTS
+from app.search import DISHES, RESTAURANTS
 
 MAX_STEPS = 7
 HISTORY_CHARS = 5000
@@ -53,6 +53,8 @@ or if it contradicts itself. Never ask about the profile above.
   not found, say so. Never switch to another restaurant or dish without saying so.
 - If the user changes their mind, remove the old dish with update_cart_item quantity 0 before
   adding the new one. "Make it one" means update_cart_item quantity 1.
+- "Swap the paneer" means a dish without paneer, in the same quantity, preferably from the same
+  restaurant.
 - "Spicy" means min_spice 3. "Mild" means max_spice 1.
 - Put a dish name in query, or nothing. Use cuisine only if the user named one. If nothing
   matches, try once with fewer words. Never loosen the user's limits yourself: tell them the suggested change.
@@ -100,6 +102,39 @@ def is_clear_yes(text: str) -> bool:
     """True only if every word is a yes or filler, so 'yes but no onion' is not a yes."""
     words = re.findall(r"[^\W_]+", text.lower())
     return "?" not in text and any(w in YES for w in words) and set(words) <= YES | YES_EXTRAS
+
+
+SWAP_PATTERNS = [  # each one captures the words for the old dish, if there are any
+    re.compile(r"\binstead of\s+(.*)"),
+    re.compile(r"\b(?:swap|replace|switch|change|exchange)\b\s*(.*?)\s*(?:\b(?:for|with|to|by)\b|$)"),
+    re.compile(r"(.*?)\s*\b(?:ki jagah|badal)"),
+    re.compile(r"\binstead\b()"),
+]
+NOT_A_SWAP = re.compile(r"\b(also|too|extra|bhi|no|not|don.?t|mat)\b")
+SIZES = {"regular", "large", "special", "combo"}
+
+
+def _name_words(text: str) -> set[str]:
+    return {w.removesuffix("s") for w in re.findall(r"[a-z]+", text.lower())} - SIZES
+
+
+DISH_WORDS = set().union(*(_name_words(dish.name) for dish in DISHES.values()))
+
+
+def dish_to_replace(text: str, items: list[dict]) -> str | None:
+    """The dish in the cart that "swap the paneer for dal" takes out, or None if unclear."""
+    text = text.lower()
+    swap = next((found for p in SWAP_PATTERNS if (found := p.search(text))), None)
+    if swap is None or not items or NOT_A_SWAP.search(text):
+        return None
+    old = _name_words(swap[1])
+    matches = [(len(old & _name_words(item["name"])), item["dish_id"]) for item in items]
+    best = max(count for count, _ in matches)
+    if best:
+        named = [dish_id for count, dish_id in matches if count == best]
+        return named[0] if len(named) == 1 else None
+    # No dish is named, as in "swap it": clear only if there is one dish in the cart.
+    return items[0]["dish_id"] if len(items) == 1 and not old & DISH_WORDS else None
 
 
 def without_inventions(arguments: dict, messages: list[dict]) -> dict:
@@ -322,7 +357,8 @@ async def run_turn(
             tools = await model_tools()
             usual = await run_sync(_usual, user)
             allowed = {tool["function"]["name"] for tool in tools}
-            _, cart = await call("view_cart", {})
+            before, cart = await call("view_cart", {})
+            old_dish = dish_to_replace(text, before["items"]) if before else None
             used["tool_calls"] = 0  # that one was ours, not the model's
             reply = "Sorry, I got stuck on that. Could you say it another way?"
             cart_ready = False
@@ -392,6 +428,19 @@ async def run_turn(
                     elif data and name in {"add_to_cart", "update_cart_item", "clear_cart"}:
                         preview = None  # the cart changed, so an earlier preview is out of date
                         cart_ready = bool(data["items"]) and not data["problems"]
+                    if (
+                        name == "add_to_cart" and data and old_dish
+                        and arguments.get("dish_id") != old_dish
+                        and any(item["dish_id"] == old_dish for item in data["items"])
+                    ):
+                        # A swap: the new dish is in, so code takes out the old one.
+                        remove = {"dish_id": old_dish, "quantity": 0}
+                        smaller, text_now = await call("update_cart_item", remove)
+                        yield {"type": "tool", "name": "update_cart_item", "arguments": remove,
+                               "ok": smaller is not None, "result": text_now}
+                        if smaller:
+                            summary = f"Added, and the old dish was removed. {text_now}"
+                            cart_ready = bool(smaller["items"]) and not smaller["problems"]
                     messages.append(
                         {"role": "tool", "tool_call_id": call_id, "content": summary}
                     )
