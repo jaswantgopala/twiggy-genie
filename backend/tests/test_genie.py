@@ -18,6 +18,7 @@ from app.genie import (
     dish_to_replace,
     is_clear_yes,
     model_tools,
+    says_placed,
     words_to_show,
     without_inventions,
 )
@@ -210,7 +211,8 @@ def test_a_confused_model_is_stopped(new_chat, model):
 
 
 @pytest.mark.parametrize(
-    "text", ["yes", "Yes!", "yes please place the order", "haan kar do", "ok go ahead", "ji haan"]
+    "text", ["yes", "Yes!", "yes please place the order", "haan kar do", "ok go ahead", "ji haan",
+     "place the order", "Place order", "please place my order now", "place it"]
 )
 def test_clear_yes(text):
     assert is_clear_yes(text)
@@ -219,7 +221,8 @@ def test_clear_yes(text):
 @pytest.mark.parametrize(
     "text",
     ["yes but no onions", "no", "don't", "ok?", "yes add a coke", "not yes", "please", "order it",
-     "yes if it is under 200", ""],
+     "yes if it is under 200", "", "place", "place the order for dal", "don't place the order",
+     "place the order?", "this is a good place"],
 )
 def test_not_a_clear_yes(text):
     assert not is_clear_yes(text)
@@ -433,6 +436,64 @@ def test_normal_answers_do_not_become_orders(new_chat, model):
     for text in ("Yes, it is vegetarian.", "Would you like sweet or spicy?"):
         model.script = [text]
         assert say("a question")["text"] == text
+
+
+CONFIRMED = "Your order is confirmed! 🎉 Expect your Medu Vada in about 38 minutes. Enjoy!"
+
+
+def test_place_the_order_places_it_without_the_ai(new_chat, model):
+    say = new_chat()
+    model.script = list(ORDER)
+    say("I want medu vada")
+    placed = say("place the order")
+    assert placed["cost"]["model_calls"] == 0 and placed["order"]
+    assert len(say.orders()) == 1
+
+
+def test_the_ai_cannot_say_an_order_was_placed(new_chat, model):
+    say = new_chat()
+    model.script = list(ORDER)
+    say("I want medu vada")
+    model.script = [CONFIRMED]
+    shown = say("send it to me")  # not a clear yes, so it goes to the AI
+    assert "confirmed" not in shown["text"] + " ".join(shown["words"])
+    assert shown["needs_yes"] and shown["preview"]["cart"]["total"] == 286
+    assert say.orders() == []
+    say("yes")
+    assert len(say.orders()) == 1
+
+
+def test_a_placed_claim_with_an_empty_cart_becomes_the_truth(new_chat, model):
+    say = new_chat()
+    model.script = [CONFIRMED]
+    assert "No new order has been placed" in say("order it")["text"]
+    model.script = list(ORDER)
+    say("I want medu vada")
+    say("yes")
+    model.script = [CONFIRMED]
+    truth = say("thanks")
+    assert "is placed, with about" in truth["text"] and not truth["needs_yes"]
+    model.script = [("track_order", {}), "Your order is being prepared."]
+    assert say("where is my order")["text"] == "Your order is being prepared."
+
+
+@pytest.mark.parametrize(
+    "text",
+    [CONFIRMED, "Order placed!", "Your **order** has been placed.", "I’ve placed your order.",
+     "Great, your order is on its way", "Aapka order confirm ho gaya hai!", "Order place kar diya."],
+)
+def test_text_that_says_an_order_was_placed(text):
+    assert says_placed(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Your order has not been placed yet.", "Once your order is placed, you can track it.",
+     "Would you like to order dal?", "Is your order confirmed?", "In what order?",
+     "I added it to your cart.", "What would you like to order?"],
+)
+def test_text_that_does_not_say_so(text):
+    assert not says_placed(text)
 
 
 # --- Swapping one dish for another ---

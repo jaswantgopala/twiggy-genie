@@ -80,14 +80,28 @@ YES = {
 }
 YES_EXTRAS = {
     "please", "pls", "place", "order", "it", "the", "this", "go", "ahead", "do", "now", "thanks",
-    "hai", "kar", "karo", "kardo", "genie", "that", "is", "fine", "good", "great",
+    "my", "hai", "kar", "karo", "kardo", "genie", "that", "is", "fine", "good", "great",
 }
+
+# "Place the order" is as clear as a yes.
+PLACE_IT = re.compile(r"\bplace (it|((the|this|that|my) )?order)\b")
 
 # The AI has seen our order previews and sometimes writes a fake one, which has no Yes button.
 FAKE_PREVIEW = re.compile(
     r"\b(reply|say|type)\W+(with\W+)?yes\b|\byes\W+to\W+(confirm|place)|\bplace (this|the|your) order\?",
     re.I,
 )
+
+# Only code places orders, so the AI may not say that one was placed.
+SAYS_PLACED = re.compile(
+    r"\border(?:'s)? (?:(?:is|has|been|was|now|successfully|all) )*"
+    r"(?:placed|confirmed|booked|complete|in the kitchen|being prepared|on (?:its|the) way)\b(?!\?)"
+    r"|\b(?:i|we)(?:'ve| have)?(?: just| now| successfully)* (?:placed|confirmed|booked|ordered)\b"
+    r"|\border (?:(?:place|confirm|book) )?(?:ho gay[ai]|kar di[yv]a|laga di[yv]a|ho chuka)\b",
+    re.I,
+)
+# "Once your order is placed" and "Is your order placed?" do not say so.
+NOT_YET = re.compile(r"\b(?:once|after|when|until|if|before|is|get) (?:(?:your|the|this) )?order\b", re.I)
 
 # Text that is starting to look like an order is not shown while it is written. The real preview
 # replaces it, or the whole reply arrives at once.
@@ -106,7 +120,14 @@ class ChatIn(BaseModel):
 def is_clear_yes(text: str) -> bool:
     """True only if every word is a yes or filler, so 'yes but no onion' is not a yes."""
     words = re.findall(r"[^\W_]+", text.lower())
-    return "?" not in text and any(w in YES for w in words) and set(words) <= YES | YES_EXTRAS
+    said_it = any(w in YES for w in words) or PLACE_IT.search(" ".join(words)) is not None
+    return "?" not in text and said_it and set(words) <= YES | YES_EXTRAS
+
+
+def says_placed(text: str) -> bool:
+    """True if the AI says an order was placed. Bold, curly quotes and odd spaces do not matter."""
+    plain = " ".join(text.replace("*", "").replace("’", "'").split())
+    return SAYS_PLACED.search(NOT_YET.sub("", plain)) is not None
 
 
 SWAP_PATTERNS = [  # each one captures the words for the old dish, if there are any
@@ -145,7 +166,8 @@ def dish_to_replace(text: str, items: list[dict]) -> str | None:
 def words_to_show(text: str) -> str:
     """The finished words of a reply that is still being written, or "" if it must wait."""
     ready = re.sub(r"\S*$", "", text).rstrip()
-    return "" if LIKE_AN_ORDER.search(ready) or FAKE_PREVIEW.search(ready) else ready
+    wait = LIKE_AN_ORDER.search(ready) or FAKE_PREVIEW.search(ready) or says_placed(ready)
+    return "" if wait else ready
 
 
 def without_inventions(arguments: dict, messages: list[dict]) -> dict:
@@ -257,6 +279,16 @@ def preview_text(preview: dict, second: bool = False) -> str:
         f"**{cart['restaurant']['name']}**\n{items}\n\n"
         f"**Total: ₹{cart['total']}**, about {cart['delivery_minutes']} minutes\n"
         f"Deliver to: {preview['address']}\n\n{question}"
+    )
+
+
+def order_status(order: dict | None) -> str:
+    """The truth about the newest order, for when the AI says something was placed."""
+    if order is None or order["status"] in {"DELIVERED", "CANCELLED"}:
+        return "No new order has been placed. Tell me what you'd like to eat."
+    return (
+        f"Your order with **{order['restaurant_name']}** is "
+        f"{order['status'].replace('_', ' ').lower()}, with about {order['minutes_left']} minutes left."
     )
 
 
@@ -372,7 +404,7 @@ async def run_turn(
             old_dish = dish_to_replace(text, before["items"]) if before else None
             used["tool_calls"] = 0  # that one was ours, not the model's
             reply = "Sorry, I got stuck on that. Could you say it another way?"
-            cart_ready = False
+            cart_ready = tracked = False
             for _ in range(MAX_STEPS):
                 try:
                     shown = ""
@@ -406,15 +438,26 @@ async def run_turn(
                 if not tool_calls:
                     reply = content.strip() or reply
                     fake = FAKE_PREVIEW.search(content)
-                    if cart_ready or fake:
-                        # It filled the cart but forgot the preview, so code makes the real one.
+                    # After track_order, the AI knows the real status and may talk about it.
+                    claim = not tracked and says_placed(content)
+                    if claim and not cart_ready:
+                        cart_now, _ = await call("view_cart", {})
+                        used["tool_calls"] -= 1  # ours, not the model's
+                        if not (cart_now and cart_now["items"]):
+                            newest, _ = await call("track_order", {})
+                            used["tool_calls"] -= 1
+                            reply = order_status(newest)
+                            break
+                    if cart_ready or fake or claim:
+                        # It forgot the preview, or wrote about an order that does not exist, so
+                        # code makes the real preview.
                         preview, summary = await call("preview_order", {})
                         yield {"type": "tool", "name": "preview_order", "arguments": {},
                                "ok": preview is not None, "result": summary}
                         if preview:
                             next_id = preview["confirmation_id"]
                             reply = preview_text(preview)
-                        elif fake:
+                        elif fake or claim:
                             reply = f"I couldn't prepare the order. {summary.split(': ', 1)[-1]}"
                     break
                 calls = []
@@ -443,6 +486,7 @@ async def run_turn(
                         data, summary = None, f"There is no tool called {name}."
                     yield {"type": "tool", "name": name, "arguments": arguments,
                            "ok": data is not None, "result": summary}
+                    tracked = tracked or (name == "track_order" and data is not None)
                     if name == "preview_order" and data:
                         preview, summary = data, "Shown to the user."
                     elif data and name in {"add_to_cart", "update_cart_item", "clear_cart"}:

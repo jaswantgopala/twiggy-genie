@@ -52,6 +52,8 @@ If a prompt said "always ask first", one bad answer from the model could place a
 
 Genie goes further: its model is **never given** the `place_order` tool. Code places the order, and
 only when the message right after a preview is a clear yes. "Yes but no onions" is not a clear yes.
+If the model says that an order was placed, code replaces its words with a real preview, or with the
+real status of the newest order.
 
 Other MCP clients do get `place_order`. We cannot see their chat, so the server can prove that a
 preview was made and is still correct, but the client must be the one to ask its user.
