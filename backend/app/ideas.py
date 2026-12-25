@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Order, User
+from app.models import Group, Order, User
 from app.rules import Diet, check_dish, check_restaurant
 from app.search import DISHES, RESTAURANTS, search
 from app.shop_schemas import SearchFilters
@@ -56,7 +56,12 @@ def find_usual(db: Session, user: User) -> Usual | None:
     """The dish in most of the user's last 30 orders, if they can still order it today."""
     orders = db.scalars(
         select(Order)
-        .where(Order.user_id == user.id, Order.cancelled_at.is_(None))
+        .where(
+            Order.user_id == user.id,
+            Order.cancelled_at.is_(None),
+            # A group order holds friends' dishes, which say nothing about this user.
+            ~select(Group.code).where(Group.order_id == Order.id).exists(),
+        )
         .order_by(Order.placed_at.desc())
         .limit(30)
     )

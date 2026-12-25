@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { call, saveToken, type Profile } from './api'
+import { AllergenPicker, DietSelect } from './Diet'
 
-const DIETS = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Non-veg' }
-const ALLERGENS = ['dairy', 'gluten', 'soy', 'peanut', 'tree_nut', 'egg', 'shellfish', 'fish']
 const CITIES = ['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune']
 
 export type Mode = 'guest' | 'signup' | 'login' | 'edit'
@@ -39,10 +38,6 @@ export function ProfileForm({ mode, profile, onDone }: Props) {
     }
   }
 
-  function toggle(name: string) {
-    setAllergens((now) => (now.includes(name) ? now.filter((a) => a !== name) : [...now, name]))
-  }
-
   return (
     <form className="form" onSubmit={submit}>
       {hasAccount && (
@@ -66,16 +61,7 @@ export function ProfileForm({ mode, profile, onDone }: Props) {
       {mode !== 'login' && (
         <>
           <div className="pair">
-            <label>
-              Diet
-              <select name="diet" defaultValue={profile?.diet ?? 'veg'}>
-                {Object.entries(DIETS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <DietSelect first={profile?.diet} />
             <label>
               City
               <select name="city" defaultValue={profile?.city ?? 'Bengaluru'}>
@@ -85,20 +71,7 @@ export function ProfileForm({ mode, profile, onDone }: Props) {
               </select>
             </label>
           </div>
-          <fieldset>
-            <legend>Allergic to</legend>
-            {ALLERGENS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="chip"
-                aria-pressed={allergens.includes(name)}
-                onClick={() => toggle(name)}
-              >
-                {name.replace('_', ' ')}
-              </button>
-            ))}
-          </fieldset>
+          <AllergenPicker chosen={allergens} onChange={setAllergens} />
           {mode !== 'guest' && (
             <label>
               Delivery address

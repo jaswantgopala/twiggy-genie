@@ -29,6 +29,7 @@ The web API, the MCP server and Genie all call the same shop functions, so no wa
 | `rules.py` | Diet, allergen, area, limit and delivery-time rules. No AI and no database |
 | `catalog.py`, `search.py` | Loads the dataset; search and menus for one user |
 | `cart.py`, `orders.py` | Cart, preview, confirmation, order status, live updates |
+| `groups.py` | Group orders: share a link, everyone's dishes, and one order by the host |
 | `ideas.py` | Dishes for the time of day, and the user's usual dish |
 | `mcp_server.py` | The 10 MCP tools |
 | `genie.py`, `llm.py` | The agent, and the calls to the AI model |
@@ -71,6 +72,7 @@ wrong guess costs the user one message, not money.
 | Risk | What stops it |
 |---|---|
 | Unsafe dish | Hidden in search, refused by the cart, and checked again at preview and order |
+| Allergy of a friend in a group order | Every dish is checked against everyone's allergies, again at preview and order. A change after the preview stops the order |
 | Hidden instructions in restaurant text | Descriptions are never loaded, so no model can read them |
 | Model invents a price limit | Code removes limits whose number the user never wrote |
 | Model invents a cuisine | Code removes cuisines that are not in the dataset |
@@ -82,7 +84,7 @@ The dataset never labels fish as an allergen, so we add it to dishes with "fish"
 ## Choices and limits
 
 - **The dataset stays in memory.** It has 3,000 dishes that never change. Postgres holds users,
-  tokens, carts, previews, orders and chats.
+  tokens, carts, previews, orders, group orders and chats.
 - **Order status comes from the clock.** The status is worked out from the time of the order, so it
   needs no background job and survives a restart. Orders run 10 times faster than real life so that
   a demo is short.
@@ -92,4 +94,6 @@ The dataset never labels fish as an allergen, so we add it to dishes with "fish"
 - **Rate limits are kept in memory.** That is right for one server. Several would need a shared store.
 - **Every address uses its city's midpoint**, because there is no map service. Travel is a straight
   line at 20 km/h.
+- **Group orders are separate from the cart.** Genie and the MCP tools do not see them. Whoever has the
+  link can join, up to 10 people, for 3 hours. The host can remove anyone.
 - **Free hosting sleeps.** The first request after a quiet time can take about 30 seconds.

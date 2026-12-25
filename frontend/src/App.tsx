@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { call, isSignedIn, signOut, type Order, type Profile } from './api'
 import { Chat } from './Chat'
+import { GroupPage } from './GroupPage'
+import { StartGroup } from './StartGroup'
 import { OrderCard } from './OrderCard'
 import { ProfileForm, type Mode } from './ProfileForm'
 
-type Page = 'home' | 'orders' | 'profile'
+type Page = 'home' | 'group' | 'orders' | 'profile'
+
+/** The group in a shared link. After #, so the secret code is never sent to the web page's host. */
+const groupInLink = () => location.hash.match(/^#group=([\w-]+)$/)?.[1] ?? ''
 
 function Welcome({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<Mode>('guest')
@@ -44,11 +49,30 @@ function Loaded<T>({ path, show }: { path: string; show: (data: T) => ReactNode 
 
 export default function App() {
   const [signedIn, setSignedIn] = useState(isSignedIn)
-  const [page, setPage] = useState<Page>('home')
+  const [group, setGroup] = useState(groupInLink)
+  const [page, setPage] = useState<Page>(group ? 'group' : 'home')
+
+  useEffect(() => {
+    const follow = () => {
+      setGroup(groupInLink())
+      if (groupInLink()) setPage('group')
+    }
+    addEventListener('hashchange', follow)
+    return () => removeEventListener('hashchange', follow)
+  }, [])
+
+  const openGroup = (code: string) => {
+    location.hash = `group=${code}`
+  }
+  const leaveGroup = () => {
+    location.hash = ''
+    setPage('home')
+  }
 
   const leave = useCallback(() => {
     signOut()
     setSignedIn(false)
+    location.hash = ''
     setPage('home')
   }, [])
 
@@ -58,7 +82,7 @@ export default function App() {
         <span className="logo">twiggy genie</span>
         {signedIn && (
           <nav>
-            {(['home', 'orders', 'profile'] as Page[]).map((name) => (
+            {(['home', 'group', 'orders', 'profile'] as Page[]).map((name) => (
               <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>
                 {name}
               </button>
@@ -67,8 +91,12 @@ export default function App() {
           </nav>
         )}
       </header>
-      {!signedIn ? (
+      {group && (page === 'group' || !signedIn) ? (
+        <GroupPage key={group} code={group} onLeave={leaveGroup} />
+      ) : !signedIn ? (
         <Welcome onDone={() => setSignedIn(true)} />
+      ) : page === 'group' ? (
+        <StartGroup onStart={openGroup} />
       ) : page === 'orders' ? (
         <Loaded<Order[]>
           key="orders" // separate keys, so one page never shows the other's data

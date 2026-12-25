@@ -55,7 +55,7 @@ export type ChatEvent =
 
 export class SignedOut extends Error {}
 
-const getToken = () => localStorage.getItem('token')
+export const getToken = () => localStorage.getItem('token')
 export const isSignedIn = () => getToken() !== null
 export const saveToken = (token: string) => localStorage.setItem('token', token)
 export const signOut = () => localStorage.removeItem('token')
@@ -74,8 +74,8 @@ async function send(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
+  token = getToken(),
 ): Promise<Response> {
-  const token = getToken()
   let reply: Response
   try {
     reply = await fetch(API + path, {
@@ -95,8 +95,13 @@ async function send(
   return reply
 }
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const reply = await send(method, path, body)
+export async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  token = getToken(),
+): Promise<T> {
+  const reply = await send(method, path, body, undefined, token)
   return reply.status === 204 ? (undefined as T) : reply.json()
 }
 

@@ -1,17 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { call, type Profile } from './api'
-import { DishPhoto } from './DishPhoto'
-import { Stepper } from './Stepper'
+import { DishRow } from './DishRow'
+import { bySize, type Dish } from './sizes'
 import type { CartState } from './useCart'
 
-type Dish = {
-  id: string
-  name: string
-  price: number
-  rating: number
-  spice_level: number
-  delivery_minutes: number
-}
 type Restaurant = { id: string; name: string; cuisine: string; rating: number }
 type Results = {
   results: { restaurant: Restaurant; dishes: Dish[] }[]
@@ -34,7 +26,6 @@ const DIETS: Record<string, string> = {
   eggetarian: 'eggetarian',
   nonveg: 'non-veg',
 }
-const SPICE = ['Not spicy', 'Mild', 'Mild', 'Medium', 'Hot', 'Very hot']
 const PAGE = 6 // restaurants
 const QUESTIONS = ['Something spicy under ₹300', 'Kuch halka sa khana hai'] // fill a short column
 
@@ -43,28 +34,6 @@ function minutes(dishes: Dish[]) {
   const times = dishes.map((dish) => dish.delivery_minutes)
   const [least, most] = [Math.min(...times), Math.max(...times)]
   return least === most ? `${least} min` : `${least}–${most} min`
-}
-
-const SIZES = ['Standard', 'Regular', 'Large', 'Special', 'Combo']
-
-/** "Dal Makhani (Large)" is the large size of "Dal Makhani". */
-function nameAndSize(dish: Dish) {
-  const [, name, size] = dish.name.match(/^(.*) \((Regular|Large|Special|Combo)\)$/) ?? []
-  return { name: name ?? dish.name, size: size ?? 'Standard' }
-}
-
-/** One entry for each dish, with its sizes. The list arrives best first. */
-function bySize(dishes: Dish[], inCart: (dish: Dish) => number) {
-  const names = [...new Set(dishes.map((dish) => nameAndSize(dish).name))]
-  return names.map((name) => {
-    const all = dishes.filter((dish) => nameAndSize(dish).name === name)
-    // A menu can repeat a size. Show the one in the cart, or else the best rated one.
-    const sizes = SIZES.flatMap((size) => {
-      const same = all.filter((dish) => nameAndSize(dish).size === size)
-      return same.find(inCart) ?? same[0] ?? []
-    })
-    return { name, sizes, best: sizes.find(inCart) ?? all.find((dish) => sizes.includes(dish))! }
-  })
 }
 
 /** Puts each restaurant in the shortest column, so one with few dishes leaves no gap. */
@@ -215,53 +184,17 @@ export function Browse({ state, busy, onAsk }: Props) {
               </div>
             </li>
           ) : (
-            <li key={name}>
-              <div>
-                <h3>{name}</h3>
-                <p className="muted">
-                  {SPICE[dish.spice_level]}, {dish.rating}★
-                </p>
-                {sizes.length > 1 ? (
-                  <select
-                    value={dish.id}
-                    onChange={(event) => setChosen([event.target.value, ...chosen])}
-                    aria-label={`Size of ${name}`}
-                  >
-                    {sizes.map((size) => (
-                      <option key={size.id} value={size.id}>
-                        {nameAndSize(size).size}, ₹{size.price}
-                        {size !== dish && inCart(size) > 0 && ` (${inCart(size)} in cart)`}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <p>
-                    {nameAndSize(dish).size}, ₹{dish.price}
-                  </p>
-                )}
-              </div>
-              <div className="picture">
-                <DishPhoto name={name} />
-                <div className="buy">
-                  {inCart(dish) ? (
-                    <Stepper
-                      name={dish.name}
-                      quantity={inCart(dish)}
-                      disabled={locked}
-                      onChange={(quantity) => setQuantity(dish.id, quantity)}
-                    />
-                  ) : (
-                    <button
-                      disabled={locked}
-                      onClick={() => addDish(dish, restaurant)}
-                      aria-label={`Add ${dish.name} from ${restaurant.name}`}
-                    >
-                      Add
-                    </button>
-                  )}
-                </div>
-              </div>
-            </li>
+            <DishRow
+              key={name}
+              choice={{ name, sizes, dish }}
+              from={restaurant.name}
+              count={inCart}
+              place="cart"
+              disabled={locked}
+              onSize={(id) => setChosen([id, ...chosen])}
+              onAdd={() => addDish(dish, restaurant)}
+              onChange={(quantity) => setQuantity(dish.id, quantity)}
+            />
           ),
         )}
         {wide && holes({ list }, columns) > 0 && (

@@ -104,3 +104,36 @@ class Chat(Base):
     messages: Mapped[list[dict]] = mapped_column(JSON, default=list)
     # Set only while the last thing the user saw was an order preview.
     confirmation_id: Mapped[str | None] = mapped_column(String(40))
+
+
+class Group(Base):
+    """One order that friends fill together, from a link. It is separate from the normal cart."""
+    __tablename__ = "group_orders"
+
+    # The secret part of the link. Whoever has it can join.
+    code: Mapped[str] = mapped_column(String(40), primary_key=True)
+    host_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    restaurant_id: Mapped[str] = mapped_column(String(10))
+    # Goes up on every change, so an old preview can be detected.
+    version: Mapped[int] = mapped_column(default=0)
+    expires_at: Mapped[float]
+    closed: Mapped[bool] = mapped_column(default=False)
+    order_id: Mapped[str | None] = mapped_column(String(40))  # set once ordered
+
+    members: Mapped[list["GroupMember"]] = relationship(
+        cascade="all, delete-orphan", order_by="GroupMember.number"
+    )
+
+
+class GroupMember(Base):
+    __tablename__ = "group_members"
+
+    code: Mapped[str] = mapped_column(ForeignKey("group_orders.code"), primary_key=True)
+    # Friends see this number, never each other's user id.
+    number: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(30))
+    # Dish id to quantity. Saved only by code that holds the lock on the group.
+    dishes: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
+
+    user: Mapped[User] = relationship()

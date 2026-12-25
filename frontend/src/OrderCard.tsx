@@ -2,15 +2,7 @@ import { useEffect, useState } from 'react'
 import { call, type Item, type Order, type Preview } from './api'
 import { DishPhoto } from './DishPhoto'
 import { watchOrders } from './live'
-
-const STAGES = {
-  PLACED: 'Placed',
-  ACCEPTED: 'Accepted',
-  PREPARING: 'Preparing',
-  OUT_FOR_DELIVERY: 'On the way',
-  DELIVERED: 'Delivered',
-}
-const NAMES = Object.keys(STAGES)
+import { NAMES, STAGES } from './stages'
 
 function Items({ items, total }: { items: Item[]; total: number }) {
   return (
@@ -29,6 +21,19 @@ function Items({ items, total }: { items: Item[]; total: number }) {
         <span>₹{total}</span>
       </li>
     </ul>
+  )
+}
+
+export function Stages({ status }: { status: string }) {
+  const reached = NAMES.indexOf(status)
+  return (
+    <ol className="stages">
+      {NAMES.map((name, index) => (
+        <li key={name} className={index <= reached ? 'reached' : ''}>
+          {STAGES[name as keyof typeof STAGES]}
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -63,7 +68,6 @@ export function OrderCard({ order: first }: { order: Order }) {
   const [order, setOrder] = useState(first)
   const [problem, setProblem] = useState('')
   const finished = order.status === 'DELIVERED' || order.status === 'CANCELLED'
-  const reached = NAMES.indexOf(order.status)
 
   useEffect(() => {
     if (finished) return
@@ -91,13 +95,7 @@ export function OrderCard({ order: first }: { order: Order }) {
             {STAGES[order.status as keyof typeof STAGES]}
             {!finished && `, about ${order.minutes_left} min left`}
           </p>
-          <ol className="stages">
-            {NAMES.map((name, index) => (
-              <li key={name} className={index <= reached ? 'reached' : ''}>
-                {STAGES[name as keyof typeof STAGES]}
-              </li>
-            ))}
-          </ol>
+          <Stages status={order.status} />
         </>
       )}
       <Items items={order.items} total={order.total} />
