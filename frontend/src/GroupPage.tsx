@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { call, getToken } from './api'
 import { AllergenPicker, DietSelect } from './Diet'
 import { DishRow } from './DishRow'
+import { Rating } from './Marks'
 import { Stages } from './OrderCard'
 import { bySize, type Dish } from './sizes'
 import { STAGES } from './stages'
@@ -290,7 +291,7 @@ function GroupOrder({ code, token, onLeave }: Props & { token: string }) {
         <div className="restaurant">
           <h1>{group.restaurant.name}</h1>
           <span className="muted">
-            {group.restaurant.cuisine}, {group.restaurant.rating}★
+            <Rating value={group.restaurant.rating} /> {group.restaurant.cuisine}
           </span>
         </div>
         <p className="muted">

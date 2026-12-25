@@ -31,6 +31,8 @@ The free server sleeps when nobody uses it, so the first request can take about 
   Everyone's allergies apply to every dish, without showing whose they are. Only the person who
   started the group can order, with the same preview and yes.
 - **All, Veg or Non-veg:** someone who eats everything can show only one kind on the home page.
+- **Clear marks:** the green and red marks of Indian food packets, photos of each food type, and a
+  scooter that follows the order.
 - **Order again:** one press puts an old order back in the cart, without any dish that no longer fits
   your diet or allergies. You still review it and say yes.
 - **Food spending:** the Orders page shows what you spent on each of the last 7 days.

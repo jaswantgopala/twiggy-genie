@@ -1,4 +1,5 @@
 import { DishPhoto } from './DishPhoto'
+import { Rating, VegMark } from './Marks'
 import { nameAndSize, type Choice, type Dish } from './sizes'
 import { Stepper } from './Stepper'
 
@@ -23,7 +24,7 @@ export function DishRow({ choice, from, count, place, disabled, onSize, onAdd, o
       <div>
         <h3>{name}</h3>
         <p className="muted">
-          {SPICE[dish.spice_level]}, {dish.rating}★
+          <VegMark kind={dish.veg_type} /> <Rating value={dish.rating} /> {SPICE[dish.spice_level]}
         </p>
         {sizes.length > 1 ? (
           <select

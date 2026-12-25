@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { call, type Item, type Order, type Preview } from './api'
 import { DishPhoto } from './DishPhoto'
 import { watchOrders } from './live'
+import { Clock, Rating, Scooter } from './Marks'
 import { NAMES, STAGES } from './stages'
 
 function Items({ items, total }: { items: Item[]; total: number }) {
@@ -26,14 +27,24 @@ function Items({ items, total }: { items: Item[]; total: number }) {
 
 export function Stages({ status }: { status: string }) {
   const reached = NAMES.indexOf(status)
+  const [onItsWay] = useState(status !== 'DELIVERED') // an old order needs no scooter
   return (
-    <ol className="stages">
-      {NAMES.map((name, index) => (
-        <li key={name} className={index <= reached ? 'reached' : ''}>
-          {STAGES[name as keyof typeof STAGES]}
-        </li>
-      ))}
-    </ol>
+    <>
+      {onItsWay && (
+        <div className={status === 'DELIVERED' ? 'road' : 'road riding'}>
+          <div style={{ left: `${((reached + 0.5) / NAMES.length) * 100}%` }}>
+            <Scooter />
+          </div>
+        </div>
+      )}
+      <ol className="stages">
+        {NAMES.map((name, index) => (
+          <li key={name} className={index <= reached ? 'reached' : ''}>
+            {STAGES[name as keyof typeof STAGES]}
+          </li>
+        ))}
+      </ol>
+    </>
   )
 }
 
@@ -45,7 +56,8 @@ export function PreviewCard({ preview, second, onYes, onNo }: PreviewProps) {
     <article className="card">
       <h3>{cart.restaurant.name}</h3>
       <p className="muted">
-        {cart.restaurant.cuisine}, {cart.restaurant.rating}★, about {cart.delivery_minutes} min
+        <Rating value={cart.restaurant.rating} /> {cart.restaurant.cuisine} <Clock /> about{' '}
+        {cart.delivery_minutes} min
       </p>
       <Items items={cart.items} total={cart.total} />
       <p className="muted">Deliver to {preview.address}</p>

@@ -4,6 +4,7 @@ export type Dish = {
   name: string
   price: number
   rating: number
+  veg_type: string
   spice_level: number
   delivery_minutes: number
 }

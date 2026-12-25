@@ -25,6 +25,9 @@
   --bar: #a8447a; /* a lighter plum, for charts */
   --alert: #b3261e;
   --good: #1f7a4d;
+  --veg: #1f7a4d;
+  --egg: #a86a00;
+  --nonveg: #b3261e;
   color-scheme: light dark;
   font: 15px/1.45 Figtree, 'Segoe UI', system-ui, sans-serif;
   color: var(--text);
@@ -44,6 +47,9 @@
     --bar: #c2528a;
     --alert: #ffa79b;
     --good: #6cc797;
+    --veg: #6cc797;
+    --egg: #e0a94a;
+    --nonveg: #ff8f84;
   }
 }
 
@@ -404,6 +410,52 @@ legend {
 .card .primary {
   flex: 1;
 }
+/* The scooter stands above the stage the order has reached. */
+.road {
+  position: relative;
+  height: 32px;
+  margin: 6px 0 -4px;
+}
+.road > div {
+  position: absolute;
+  bottom: 0;
+  width: 44px;
+  margin-left: -22px;
+  transition: left 1.6s ease-in-out;
+}
+.scooter {
+  display: block;
+  width: 44px;
+  height: 30px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scooter .box {
+  fill: var(--bar);
+  stroke: none;
+}
+.scooter .wheel {
+  fill: var(--page);
+}
+.riding .scooter {
+  animation: ride 0.5s ease-in-out infinite alternate;
+}
+@keyframes ride {
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .road > div {
+    transition: none;
+  }
+  .riding .scooter {
+    animation: none;
+  }
+}
 .stages {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -557,23 +609,35 @@ legend {
   overflow-y: auto;
 }
 .cuisines {
-  position: sticky;
-  z-index: 1;
-  top: 0;
   display: flex;
-  gap: 18px;
-  padding: 0 16px;
+  gap: 16px;
+  padding: 12px 16px 4px;
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--page);
 }
 .cuisines button {
   flex: none;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
   padding: 0;
   border: 0;
   background: none;
   color: var(--muted);
-  text-align: left;
+  font-size: 0.875rem;
+}
+.cuisines img {
+  border-radius: 50%;
+  border: 2px solid var(--page);
+  outline: 2px solid transparent;
+}
+.cuisines button:hover img {
+  outline-color: var(--line);
+}
+.cuisines [aria-pressed='true'] img,
+.cuisines [aria-pressed='true']:hover img {
+  outline-color: var(--accent);
 }
 .cuisines button:hover {
   color: var(--text);
@@ -649,13 +713,63 @@ legend {
   background: var(--soft);
   color: var(--accent);
 }
+/* Small marks beside a dish or a restaurant */
+.veg-mark {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+  color: var(--veg);
+}
+.veg-mark.egg {
+  color: var(--egg);
+}
+.veg-mark.nonveg {
+  color: var(--nonveg);
+}
+.veg-mark rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.veg-mark :is(circle, path) {
+  fill: currentColor;
+}
+.rating {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #1f7a4d;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rating.low {
+  background: #8a5a00;
+}
+.clock {
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
 .restaurant {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   padding-bottom: 5px;
   border-bottom: 1px solid var(--text);
+}
+.restaurant h2 {
+  font-size: 1.0625rem;
+}
+.restaurant .muted {
+  font-size: 0.875rem;
 }
 .restaurant span {
   white-space: nowrap;
@@ -849,13 +963,13 @@ legend {
     grid-row: 1 / 3;
   }
   .cuisines {
-    top: 8px;
+    position: sticky;
+    top: 0;
     flex-direction: column;
-    gap: 0;
-    padding: 0 0 0 24px;
-  }
-  .cuisines button {
-    min-height: 36px;
+    gap: 12px;
+    max-height: calc(100dvh - 52px);
+    padding: 14px 0 14px 14px;
+    overflow: hidden auto;
   }
   .food {
     padding: 12px 24px 20px 14px;

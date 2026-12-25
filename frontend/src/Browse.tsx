@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { call, type Profile } from './api'
 import { DishRow } from './DishRow'
+import { Clock, Rating } from './Marks'
 import { bySize, type Dish } from './sizes'
 import type { CartState } from './useCart'
 
@@ -28,6 +29,7 @@ const DIETS: Record<string, string> = {
 }
 const KINDS = { '': 'All', veg_only: 'Veg', nonveg_only: 'Non-veg' }
 type Kind = keyof typeof KINDS
+const typePhoto = (name: string) => `/food/types/${name.toLowerCase().replace(' ', '-')}.webp`
 const PAGE = 6 // restaurants
 const QUESTIONS = ['Something spicy under ₹300', 'Kuch halka sa khana hai'] // fill a short column
 
@@ -173,7 +175,7 @@ export function Browse({ state, busy, onAsk }: Props) {
       <div className="restaurant">
         <h2>{restaurant.name}</h2>
         <span className="muted">
-          {restaurant.rating}★, {minutes(list.map(({ dish }) => dish))}
+          <Rating value={restaurant.rating} /> <Clock /> {minutes(list.map(({ dish }) => dish))}
         </span>
       </div>
       <ul className="dishes" style={wide ? { gridTemplateColumns: `repeat(${columns}, 1fr)` } : {}}>
@@ -220,6 +222,7 @@ export function Browse({ state, busy, onAsk }: Props) {
       <div className="cuisines" role="group" aria-label="Cuisines">
         {['', ...CUISINES.filter((name) => cuisines.includes(name))].map((name) => (
           <button key={name} aria-pressed={cuisine === name} onClick={() => setCuisine(name)}>
+            <img src={typePhoto(name || 'Everything')} alt="" width="48" height="48" />
             {name || 'Everything'}
           </button>
         ))}
