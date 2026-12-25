@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { call, type Profile } from './api'
 import { DishRow } from './DishRow'
+import { HiddenDishes } from './HiddenDishes'
 import { Clock, Rating } from './Marks'
 import { bySize, type Dish } from './sizes'
 import type { CartState } from './useCart'
+import { EmptyShelves, Waiting } from './Waiting'
 
 type Restaurant = { id: string; name: string; cuisine: string; rating: number }
 type Results = {
@@ -91,6 +93,7 @@ export function Browse({ state, busy, onAsk }: Props) {
   const [chosen, setChosen] = useState<string[]>([]) // sizes the user picked, newest first
   const [replacing, setReplacing] = useState('') // the dish that needs a new cart
   const [columns, setColumns] = useState(1)
+  const [showHidden, setShowHidden] = useState(false)
   const area = useRef<HTMLDivElement>(null)
   const { cart, saving, add, setQuantity, empty } = state
 
@@ -106,11 +109,16 @@ export function Browse({ state, busy, onAsk }: Props) {
     call<Profile>('GET', '/api/profile').then(setProfile, () => {})
   }, [])
 
+  const filters = new URLSearchParams({
+    query,
+    limit: '20',
+    all_sizes: 'true',
+    ...(cuisine && { cuisine }),
+    ...(kind && { [kind]: 'true' }),
+  }).toString()
+
   useEffect(() => {
     let old = false // a slow answer must not replace a newer one
-    const filters = new URLSearchParams({ query, limit: '20', all_sizes: 'true' })
-    if (cuisine) filters.set('cuisine', cuisine)
-    if (kind) filters.set(kind, 'true')
     call<Results>('GET', `/api/restaurants/search?${filters}`).then(
       (fresh) => {
         if (old) return
@@ -129,7 +137,7 @@ export function Browse({ state, busy, onAsk }: Props) {
     return () => {
       old = true
     }
-  }, [query, cuisine, kind])
+  }, [filters, query, cuisine, kind])
 
   async function addDish(dish: Dish, restaurant: Restaurant) {
     // One order comes from one restaurant, so ask before emptying the cart.
@@ -236,7 +244,14 @@ export function Browse({ state, busy, onAsk }: Props) {
               <span className="muted">
                 {DIETS[profile.diet]}
                 {profile.allergens.map((name) => `, no ${name.replace('_', ' ')}`)}
-                {!!found?.blocked_for_safety && `. ${found.blocked_for_safety} unsafe dishes hidden.`}
+                {!!found?.blocked_for_safety && (
+                  <>
+                    .{' '}
+                    <button className="link" onClick={() => setShowHidden(true)}>
+                      {found.blocked_for_safety} unsafe dishes hidden
+                    </button>
+                  </>
+                )}
               </span>
             </p>
           )}
@@ -273,7 +288,13 @@ export function Browse({ state, busy, onAsk }: Props) {
 
         {query && <h1>Results for “{query}”</h1>}
         {error && <p className="error">{error}</p>}
-        {!found && !error && <p className="muted">Finding food for you…</p>}
+        {!found && !error && (
+          <>
+            <Waiting>Finding food for you…</Waiting>
+            <EmptyShelves columns={columns} />
+          </>
+        )}
+        {showHidden && <HiddenDishes filters={filters} onClose={() => setShowHidden(false)} />}
         {found && restaurants.length === 0 && (
           <div className="nothing">
             <p>{kind ? `No ${KINDS[kind].toLowerCase()} dishes here.` : 'Nothing here fits you.'}</p>

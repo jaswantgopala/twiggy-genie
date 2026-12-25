@@ -96,6 +96,9 @@ async function send(
   return reply
 }
 
+/** Starts the free server, which sleeps when nobody uses it. Resolves when it is ready. */
+export const wakeServer = () => fetch(`${API}/health`)
+
 export async function call<T>(
   method: string,
   path: string,

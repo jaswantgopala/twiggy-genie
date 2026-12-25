@@ -33,6 +33,7 @@ The free server sleeps when nobody uses it, so the first request can take about 
 - **All, Veg or Non-veg:** someone who eats everything can show only one kind on the home page.
 - **Clear marks:** the green and red marks of Indian food packets, photos of each food type, and a
   scooter that follows the order.
+- **See what was hidden:** open the list of unsafe dishes and the reason for each, such as "has peanut".
 - **Order again:** one press puts an old order back in the cart, without any dish that no longer fits
   your diet or allergies. You still review it and say yes.
 - **Food spending:** the Orders page shows what you spent on each of the last 7 days.
@@ -128,7 +129,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Run the 213 tests, which need no key or internet, and the evals, which use about 100 AI requests:
+Run the 214 tests, which need no key or internet, and the evals, which use about 100 AI requests:
 
 ```powershell
 cd backend

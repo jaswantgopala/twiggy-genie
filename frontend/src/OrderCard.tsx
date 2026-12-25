@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { call, type Item, type Order, type Preview } from './api'
 import { DishPhoto } from './DishPhoto'
 import { watchOrders } from './live'
-import { Clock, Rating, Scooter } from './Marks'
+import { Clock, Confetti, Rating, Scooter } from './Marks'
 import { NAMES, STAGES } from './stages'
 
 function Items({ items, total }: { items: Item[]; total: number }) {
@@ -28,10 +28,17 @@ function Items({ items, total }: { items: Item[]; total: number }) {
 export function Stages({ status }: { status: string }) {
   const reached = NAMES.indexOf(status)
   const [onItsWay] = useState(status !== 'DELIVERED') // an old order needs no scooter
+  const arrived = onItsWay && status === 'DELIVERED'
   return (
     <>
+      {arrived && (
+        <div className="enjoy">
+          Enjoy your meal! 🎉
+          <Confetti />
+        </div>
+      )}
       {onItsWay && (
-        <div className={status === 'DELIVERED' ? 'road' : 'road riding'}>
+        <div className={arrived ? 'road' : 'road riding'}>
           <div style={{ left: `${((reached + 0.5) / NAMES.length) * 100}%` }}>
             <Scooter />
           </div>

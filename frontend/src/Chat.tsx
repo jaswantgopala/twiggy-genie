@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { call, chat, SignedOut, type Ideas, type Order, type Preview, type ToolStep } from './api'
 import { Browse } from './Browse'
 import { CartPanel } from './CartPanel'
+import { DishPhoto } from './DishPhoto'
+import { Lamp, Scooter } from './Marks'
 import { OrderCard, PreviewCard } from './OrderCard'
 import { useCart } from './useCart'
 import { canSpeak, previewInWords, speak, stopSpeaking } from './voice'
@@ -19,7 +21,12 @@ type Message = {
   live?: boolean // answered just now, so its words appear one by one
 }
 
-const IDEAS = ['Something spicy under ₹300', 'Kuch halka sa khana hai', 'Where is my order?']
+// With the dish whose photo is shown beside it.
+const IDEAS = [
+  ['Something spicy under ₹300', 'Chilli Paneer'],
+  ['Kuch halka sa khana hai', 'Sprouts Chaat'],
+  ['Where is my order?', ''],
+]
 const voiceIsOn = () => localStorage.getItem('aloud') === 'yes'
 
 const STEP_NAMES: Record<string, string> = {
@@ -224,7 +231,10 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
         <div className="messages" ref={list}>
           {empty && (
             <section className="welcome">
-              <p>Say what you want, any way you like. Nothing is ordered until you say yes.</p>
+              <div className="hello">
+                <Lamp />
+                <p>Say what you want, any way you like. Nothing is ordered until you say yes.</p>
+              </div>
               <div className="ideas">
                 {ideas?.usual && (
                   <button
@@ -233,8 +243,11 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
                       say(`My usual, please: ${ideas.usual!.name} from ${ideas.usual!.restaurant_name}`)
                     }
                   >
-                    {ideas.usual.times > 1 ? 'Your usual' : 'Order again'}: {ideas.usual.name} from{' '}
-                    {ideas.usual.restaurant_name}
+                    <DishPhoto name={ideas.usual.name} />
+                    <span>
+                      {ideas.usual.times > 1 ? 'Your usual' : 'Order again'}: {ideas.usual.name}{' '}
+                      from {ideas.usual.restaurant_name}
+                    </span>
                   </button>
                 )}
                 {ideas?.dishes.map((dish) => (
@@ -243,11 +256,13 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
                     className="chip"
                     onClick={() => say(`${dish} for ${ideas.meal}`)}
                   >
+                    <DishPhoto name={dish} />
                     {dish} for {ideas.meal}
                   </button>
                 ))}
-                {IDEAS.map((idea) => (
+                {IDEAS.map(([idea, dish]) => (
                   <button key={idea} className="chip" onClick={() => say(idea)}>
+                    {dish ? <DishPhoto name={dish} /> : <Scooter />}
                     {idea}
                   </button>
                 ))}
@@ -256,6 +271,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
           )}
           {messages.map((m, i) => (
             <div key={i} className={`message ${m.role}`}>
+              {m.role === 'assistant' && <Lamp />}
               {m.steps && <Steps steps={m.steps} cost={m.cost} />}
               {m.preview ? (
                 <PreviewCard

@@ -311,13 +311,53 @@ legend {
   display: grid;
 }
 .ideas .chip {
-  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: none;
   color: var(--accent);
   text-align: left;
+}
+.ideas :is(img, .no-photo, .scooter) {
+  flex: none;
+  width: 54px;
+  height: 40px;
+  padding: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  font-size: 0.625rem;
+}
+.ideas .scooter {
+  padding: 6px 8px;
+  background: var(--soft);
+}
+.hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hello .lamp {
+  width: 44px;
+  height: 44px;
+}
+.lamp {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  fill: #fff;
+}
+.lamp circle {
+  fill: var(--brand);
+}
+.lamp .smoke {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.4;
+  stroke-linecap: round;
 }
 .ideas .usual {
   font-weight: 600;
@@ -329,6 +369,22 @@ legend {
 }
 .message.user {
   justify-items: end;
+}
+/* Genie's lamp, with the reply beside it. An order card uses the full width. */
+.message.assistant {
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+}
+.message.assistant > * {
+  grid-column: 2;
+}
+.message.assistant > .lamp {
+  grid-column: 1;
+  align-self: start;
+}
+.message.assistant > .card {
+  grid-column: 1 / -1;
 }
 .bubble {
   max-width: 90%;
@@ -454,6 +510,130 @@ legend {
   }
   .riding .scooter {
     animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+}
+.enjoy {
+  position: relative;
+  color: var(--good);
+  font-weight: 600;
+}
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -40px;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--bar);
+  opacity: 0;
+  animation: fall 2.2s ease-in;
+}
+.confetti i:nth-child(3n) {
+  background: #e0a030;
+}
+.confetti i:nth-child(3n + 1) {
+  background: #2f9e68;
+}
+@keyframes fall {
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(170px) rotate(540deg);
+  }
+}
+
+/* A window over the page */
+dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--text);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+dialog > div {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px 18px;
+}
+dialog .heading {
+  gap: 12px;
+}
+dialog .heading .link {
+  min-height: 34px;
+  margin-right: -8px;
+  padding: 0 8px;
+}
+.reason {
+  display: block;
+  color: var(--alert);
+  font-size: 0.875rem;
+}
+.dish-view {
+  display: grid;
+  gap: 8px;
+}
+.dish-view img,
+.dish-view .no-photo {
+  width: 100%;
+  height: auto;
+  min-height: 120px;
+  border-radius: 8px;
+}
+.dish-view .clock {
+  margin-left: 0;
+}
+.choose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.choose .buy {
+  position: static;
+  transform: none;
+}
+
+/* Grey shapes while the food loads */
+.shelf {
+  display: grid;
+  grid-template-columns: 1fr 116px;
+  gap: 8px 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  animation: glow 1.1s ease-in-out infinite alternate;
+}
+.shelf span {
+  height: 16px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.shelf span:nth-child(2) {
+  grid-area: 1 / 2 / 4;
+  height: 78px;
+}
+.shelf span:nth-child(3) {
+  width: 60%;
+}
+@keyframes glow {
+  to {
+    opacity: 0.45;
   }
 }
 .stages {
@@ -692,11 +872,18 @@ legend {
   background: none;
   color: var(--accent);
 }
+.finder .muted .link {
+  min-height: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .restaurants {
   display: flex;
   gap: 30px;
 }
-.restaurants:not(:has(section)) {
+.restaurants:not(:has(section, .shelf)) {
   height: 0; /* every restaurant is wide */
   margin-bottom: -16px;
 }
@@ -810,6 +997,13 @@ legend {
   position: relative;
   width: 116px;
   height: 92px;
+}
+.picture .photo {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .picture img,
 .picture .no-photo {

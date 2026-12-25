@@ -3,6 +3,7 @@ import { call, getToken } from './api'
 import { AllergenPicker, DietSelect } from './Diet'
 import { DishRow } from './DishRow'
 import { Rating } from './Marks'
+import { Waiting } from './Waiting'
 import { Stages } from './OrderCard'
 import { bySize, type Dish } from './sizes'
 import { STAGES } from './stages'
@@ -79,7 +80,7 @@ export function GroupPage({ code, onLeave }: Props) {
           <JoinForm code={code} token={token} invite={invite} onJoined={joined} />
         ) : (
           <>
-            <p>{error || (invite ? 'This group order is closed.' : 'Loading…')}</p>
+            {error || invite ? <p>{error || 'This group order is closed.'}</p> : <Waiting />}
             {(error || invite) && <button onClick={onLeave}>Go to the home page</button>}
           </>
         )}
@@ -269,7 +270,7 @@ function GroupOrder({ code, token, onLeave }: Props & { token: string }) {
     }
   }
 
-  if (!group) return <main className="page"><p>{error || 'Loading…'}</p></main>
+  if (!group) return <main className="page">{error ? <p>{error}</p> : <Waiting />}</main>
 
   const me = group.members.find((person) => person.is_you)!
   const host = group.members.find((person) => person.is_host)!

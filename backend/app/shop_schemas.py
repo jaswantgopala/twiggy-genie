@@ -26,6 +26,13 @@ class SearchFilters(BaseModel):
     all_sizes: bool = Field(False, description="Every size of each dish, for the web page")
 
 
+class HiddenDish(BaseModel):
+    name: str
+    veg_type: str
+    reasons: list[str] = Field(description='Such as "has peanut"')
+    count: int = Field(description="Every size at every restaurant")
+
+
 class ProblemOut(BaseModel):
     code: str
     message: str

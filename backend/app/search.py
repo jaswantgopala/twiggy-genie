@@ -1,11 +1,14 @@
 """Search and menus. A user's diet and allergens are always applied."""
 import re
+from collections import Counter
+from collections.abc import Iterator
 
 from app.catalog import Dish, Restaurant, load_dishes, load_restaurants
 from app.models import User
 from app.rules import Diet, check_dish, check_restaurant, delivery_minutes
 from app.shop_schemas import (
     DishOut,
+    HiddenDish,
     MenuDishOut,
     MenuOut,
     ProblemOut,
@@ -128,25 +131,50 @@ def _best(dishes: list[Dish], all_sizes: bool) -> list[Dish]:
     return [d for d in dishes if SIZE.sub("", d.name) in names]
 
 
-def search(user: User, f: SearchFilters) -> SearchOut:
+def _candidates(user: User, f: SearchFilters) -> Iterator[tuple[Dish, bool]]:
+    """Every dish nearby that matches, and whether it is safe. Price and time come later."""
     diet = Diet(user.diet)
     allergens = frozenset(user.allergens) | frozenset(f.exclude_allergens)
     if not any(f.query.strip().lower() in r.name.lower() for r in RESTAURANTS.values()):
         f = f.model_copy(update={"query": _dish_words(user, f.query)})
-
-
-    blocked = 0
-    options: list[tuple[Dish, int]] = []  # safe dishes, before price and time limits
     for restaurant in RESTAURANTS.values():
         if check_restaurant(restaurant, user.city):
             continue
         for dish in MENUS[restaurant.id]:
-            if not (_matches_text(dish, restaurant, f) and _matches_details(dish, f)):
-                continue
-            if check_dish(dish, diet, allergens):
-                blocked += 1
-            else:
-                options.append((dish, minutes_for(user, [dish])))
+            if _matches_text(dish, restaurant, f) and _matches_details(dish, f):
+                yield dish, not check_dish(dish, diet, allergens)
+
+
+def _reasons(dish: Dish, user: User, allergens: frozenset[str]) -> tuple[str, ...]:
+    reasons = []
+    if any(p.code == "DIET_CONFLICT" for p in check_dish(dish, Diet(user.diet), frozenset())):
+        reasons.append({"egg": "has egg", "nonveg": "not veg"}.get(dish.veg_type, "not Jain"))
+    reasons += [f"has {name.replace('_', ' ')}" for name in sorted(dish.allergens & allergens)]
+    return tuple(dict.fromkeys(reasons))
+
+
+def hidden_dishes(user: User, f: SearchFilters) -> list[HiddenDish]:
+    """What the same search left out for safety, and why. Sizes of a dish are counted together."""
+    allergens = frozenset(user.allergens) | frozenset(f.exclude_allergens)
+    hidden = Counter(
+        (SIZE.sub("", dish.name), dish.veg_type, _reasons(dish, user, allergens))
+        for dish, safe in _candidates(user, f)
+        if not safe
+    )
+    return [
+        HiddenDish(name=name, veg_type=kind, reasons=list(reasons), count=count)
+        for (name, kind, reasons), count in sorted(hidden.items())
+    ]
+
+
+def search(user: User, f: SearchFilters) -> SearchOut:
+    blocked = 0
+    options: list[tuple[Dish, int]] = []  # safe dishes, before price and time limits
+    for dish, safe in _candidates(user, f):
+        if safe:
+            options.append((dish, minutes_for(user, [dish])))
+        else:
+            blocked += 1
 
     found: dict[str, list[Dish]] = {}
     for dish, minutes in options:

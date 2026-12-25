@@ -69,6 +69,23 @@ def test_search_for_only_veg_or_only_nonveg(login):
     assert kinds(login("veg", ["fish"]), nonveg_only=True) == set()  # the diet still applies
 
 
+def test_hidden_dishes_have_reasons_and_match_the_count(login):
+    def hidden(user, **filters):
+        found = user("GET", "/restaurants/hidden", params=filters).json()
+        assert sum(dish["count"] for dish in found) == find(user, **filters)["blocked_for_safety"]
+        return {dish["name"]: dish["reasons"] for dish in found}
+
+    user = login("veg", ["peanut"])
+    reasons = hidden(user)
+    assert reasons["Lemon Rice"] == ["has peanut"]
+    assert reasons["Butter Chicken"] == ["not veg"]
+    assert "Masala Dosa" not in reasons
+    assert set(hidden(user, query="chicken")) <= set(reasons)
+    assert ["has egg"] in hidden(login("veg", ["egg"])).values()  # said once, not twice
+    assert ["not Jain"] in hidden(login("jain")).values()
+    assert hidden(login("nonveg")) == {}
+
+
 def test_search_understands_plurals_and_cuisine(login):
     data = find(login(city="Mumbai"), query="chicken biryanis")
     assert data["matching_dishes"] > 0

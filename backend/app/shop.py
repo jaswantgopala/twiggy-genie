@@ -15,6 +15,7 @@ from app.shop_schemas import (
     AddItem,
     CartOut,
     ErrorOut,
+    HiddenDish,
     MenuOut,
     SearchFilters,
     SearchOut,
@@ -28,6 +29,14 @@ router = APIRouter(prefix="/api")
 @router.get("/restaurants/search")
 def search_restaurants(filters: Annotated[SearchFilters, Query()], user: CurrentUser) -> SearchOut:
     return search.search(user, filters)
+
+
+@router.get("/restaurants/hidden")
+def hidden_dishes(
+    filters: Annotated[SearchFilters, Query()], user: CurrentUser
+) -> list[HiddenDish]:
+    """The dishes that the same search hid for safety, with the reasons."""
+    return search.hidden_dishes(user, filters)
 
 
 @router.get("/restaurants/{restaurant_id}/menu")

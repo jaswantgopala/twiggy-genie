@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react'
-import { call, isSignedIn, signOut, type Profile } from './api'
+import { call, isSignedIn, signOut, wakeServer, type Profile } from './api'
 import { Chat } from './Chat'
 import { GroupPage } from './GroupPage'
 import { StartGroup } from './StartGroup'
 import { OrdersPage } from './OrdersPage'
 import { ProfileForm, type Mode } from './ProfileForm'
+import { Waiting } from './Waiting'
 
 type Page = 'home' | 'group' | 'orders' | 'profile'
 
@@ -13,6 +14,14 @@ const groupInLink = () => location.hash.match(/^#group=([\w-]+)$/)?.[1] ?? ''
 
 function Welcome({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<Mode>('guest')
+  const [ready, setReady] = useState(false)
+
+  // Wake the server now, so it is ready when the form is.
+  useEffect(() => {
+    const done = () => setReady(true)
+    wakeServer().then(done, done)
+  }, [])
+
   const tabs: [Mode, string][] = [
     ['guest', 'Try as guest'],
     ['signup', 'Sign up'],
@@ -31,6 +40,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
           ))}
         </div>
         <ProfileForm key={mode} mode={mode} onDone={onDone} />
+        {!ready && <Waiting>{' '}</Waiting>}
       </div>
       <img src="/food/dishes/veg-thali.webp" alt="" />
     </main>
@@ -44,7 +54,7 @@ function Loaded<T>({ path, show }: { path: string; show: (data: T) => ReactNode 
   useEffect(() => {
     call<T>('GET', path).then(setData, (problem: Error) => setError(problem.message))
   }, [path])
-  return <main className="page">{data ? show(data) : <p>{error || 'Loading…'}</p>}</main>
+  return <main className="page">{data ? show(data) : error ? <p>{error}</p> : <Waiting />}</main>
 }
 
 export default function App() {
