@@ -24,8 +24,10 @@ const DIETS: Record<string, string> = {
   veg: 'vegetarian',
   jain: 'Jain',
   eggetarian: 'eggetarian',
-  nonveg: 'non-veg',
+  nonveg: 'veg and non-veg',
 }
+const KINDS = { '': 'All', veg_only: 'Veg', nonveg_only: 'Non-veg' }
+type Kind = keyof typeof KINDS
 const PAGE = 6 // restaurants
 const QUESTIONS = ['Something spicy under ₹300', 'Kuch halka sa khana hai'] // fill a short column
 
@@ -78,8 +80,10 @@ export function Browse({ state, busy, onAsk }: Props) {
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
   const [cuisine, setCuisine] = useState('')
+  const [kind, setKind] = useState<Kind>('') // only for someone who eats everything
   const [found, setFound] = useState<Results>()
-  const [available, setAvailable] = useState<string[]>([]) // cuisines with food for this user
+  // Cuisines with food for this user, for each kind that has been shown.
+  const [available, setAvailable] = useState<Partial<Record<Kind, string[]>>>({})
   const [error, setError] = useState('')
   const [shown, setShown] = useState(PAGE)
   const [chosen, setChosen] = useState<string[]>([]) // sizes the user picked, newest first
@@ -104,11 +108,15 @@ export function Browse({ state, busy, onAsk }: Props) {
     let old = false // a slow answer must not replace a newer one
     const filters = new URLSearchParams({ query, limit: '20', all_sizes: 'true' })
     if (cuisine) filters.set('cuisine', cuisine)
+    if (kind) filters.set(kind, 'true')
     call<Results>('GET', `/api/restaurants/search?${filters}`).then(
       (fresh) => {
         if (old) return
         setFound(fresh)
-        if (!query && !cuisine) setAvailable(fresh.results.map((r) => r.restaurant.cuisine))
+        if (!query && !cuisine) {
+          const cuisines = fresh.results.map((r) => r.restaurant.cuisine)
+          setAvailable((all) => ({ ...all, [kind]: cuisines }))
+        }
         setShown(PAGE)
         setError('')
       },
@@ -119,7 +127,7 @@ export function Browse({ state, busy, onAsk }: Props) {
     return () => {
       old = true
     }
-  }, [query, cuisine])
+  }, [query, cuisine, kind])
 
   async function addDish(dish: Dish, restaurant: Restaurant) {
     // One order comes from one restaurant, so ask before emptying the cart.
@@ -134,6 +142,7 @@ export function Browse({ state, busy, onAsk }: Props) {
   }
 
   const restaurants = found?.results ?? []
+  const cuisines = available[kind] ?? available[''] ?? []
   const locked = busy || saving
   const inCart = (dish: Dish) =>
     cart?.items.find((item) => item.dish_id === dish.id)?.quantity ?? 0
@@ -209,7 +218,7 @@ export function Browse({ state, busy, onAsk }: Props) {
   return (
     <div className="browse">
       <div className="cuisines" role="group" aria-label="Cuisines">
-        {['', ...CUISINES.filter((name) => available.includes(name))].map((name) => (
+        {['', ...CUISINES.filter((name) => cuisines.includes(name))].map((name) => (
           <button key={name} aria-pressed={cuisine === name} onClick={() => setCuisine(name)}>
             {name || 'Everything'}
           </button>
@@ -227,6 +236,15 @@ export function Browse({ state, busy, onAsk }: Props) {
                 {!!found?.blocked_for_safety && `. ${found.blocked_for_safety} unsafe dishes hidden.`}
               </span>
             </p>
+          )}
+          {profile?.diet === 'nonveg' && (
+            <div className="kinds" role="group" aria-label="Veg or non-veg">
+              {(Object.keys(KINDS) as Kind[]).map((name) => (
+                <button key={name} aria-pressed={kind === name} onClick={() => setKind(name)}>
+                  {KINDS[name]}
+                </button>
+              ))}
+            </div>
           )}
           <form
             role="search"
@@ -255,7 +273,8 @@ export function Browse({ state, busy, onAsk }: Props) {
         {!found && !error && <p className="muted">Finding food for you…</p>}
         {found && restaurants.length === 0 && (
           <div className="nothing">
-            <p>Nothing here fits you.</p>
+            <p>{kind ? `No ${KINDS[kind].toLowerCase()} dishes here.` : 'Nothing here fits you.'}</p>
+            {kind && <button onClick={() => setKind('')}>Show all dishes</button>}
             {query && (
               <button disabled={busy} onClick={() => onAsk(`I want ${query}`)}>
                 Ask Genie about “{query}”

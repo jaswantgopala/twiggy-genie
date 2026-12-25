@@ -15,6 +15,7 @@ class SearchFilters(BaseModel):
     query: str = Field("", max_length=100, description="Dish, cuisine or restaurant name")
     cuisine: str | None = Field(None, max_length=50)
     veg_only: bool = False
+    nonveg_only: bool = Field(False, description="Only meat and fish. The diet still applies")
     max_price: Rupees | None = None
     max_minutes: Minutes | None = Field(None, description="Longest delivery time")
     min_rating: float | None = Field(None, ge=0, le=5)

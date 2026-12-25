@@ -92,6 +92,7 @@ def _matches_text(dish: Dish, restaurant: Restaurant, f: SearchFilters) -> bool:
 def _matches_details(dish: Dish, f: SearchFilters) -> bool:
     return (
         (not f.veg_only or dish.veg_type == "veg")
+        and (not f.nonveg_only or dish.veg_type == "nonveg")
         and (f.min_rating is None or dish.rating >= f.min_rating)
         and (f.min_spice is None or dish.spice_level >= f.min_spice)
         and (f.max_spice is None or dish.spice_level <= f.max_spice)

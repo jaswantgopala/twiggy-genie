@@ -1,5 +1,10 @@
 /* The diet and allergy questions, for a profile and for a friend joining a group order. */
-const DIETS = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Non-veg' }
+const DIETS = {
+  veg: 'Vegetarian',
+  jain: 'Jain',
+  eggetarian: 'Eggetarian',
+  nonveg: 'Everything',
+}
 const ALLERGENS = ['dairy', 'gluten', 'soy', 'peanut', 'tree_nut', 'egg', 'shellfish', 'fish']
 
 export function DietSelect({ first }: { first?: string }) {

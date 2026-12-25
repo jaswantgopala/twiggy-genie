@@ -55,6 +55,20 @@ def test_search_applies_profile_and_every_filter(login):
             assert dish["spice_level"] >= 3
 
 
+def test_search_for_only_veg_or_only_nonveg(login):
+    user = login("nonveg", ["fish"])
+
+    def kinds(who, **filters):
+        dishes = [d for r in find(who, limit=20, **filters)["results"] for d in r["dishes"]]
+        assert not any("fish" in dish["allergens"] for dish in dishes)
+        return {dish["veg_type"] for dish in dishes}
+
+    assert kinds(user, nonveg_only=True) == {"nonveg"}
+    assert kinds(user, veg_only=True) == {"veg"}
+    assert {"veg", "nonveg"} <= kinds(user)
+    assert kinds(login("veg", ["fish"]), nonveg_only=True) == set()  # the diet still applies
+
+
 def test_search_understands_plurals_and_cuisine(login):
     data = find(login(city="Mumbai"), query="chicken biryanis")
     assert data["matching_dishes"] > 0

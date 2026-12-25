@@ -602,6 +602,15 @@ legend {
 .finder .muted::first-letter {
   text-transform: uppercase;
 }
+.finder .kinds {
+  display: flex;
+  gap: 6px;
+}
+.finder .kinds [aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
 .finder form {
   flex: 1 1 240px;
   max-width: 340px;

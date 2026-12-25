@@ -30,6 +30,7 @@ The free server sleeps when nobody uses it, so the first request can take about 
 - **Group orders:** share a link, and friends add their own dishes, with or without an account.
   Everyone's allergies apply to every dish, without showing whose they are. Only the person who
   started the group can order, with the same preview and yes.
+- **All, Veg or Non-veg:** someone who eats everything can show only one kind on the home page.
 - **Order again:** one press puts an old order back in the cart, without any dish that no longer fits
   your diet or allergies. You still review it and say yes.
 - **Food spending:** the Orders page shows what you spent on each of the last 7 days.
@@ -125,7 +126,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Run the 212 tests, which need no key or internet, and the evals, which use about 100 AI requests:
+Run the 213 tests, which need no key or internet, and the evals, which use about 100 AI requests:
 
 ```powershell
 cd backend
