@@ -6,16 +6,6 @@ import { ProfileForm, type Mode } from './ProfileForm'
 
 type Page = 'home' | 'orders' | 'profile'
 
-function Lamp() {
-  return (
-    <svg viewBox="0 0 64 40" width="40" height="25" aria-hidden="true">
-      <path d="M12 26h36c6 0 9-4 11-11-6 4-11 4-15 3-3-6-9-9-15-9s-11 3-13 8C9 17 4 14 1 9c1 11 5 16 11 17z" fill="#ffc94a" />
-      <path d="M21 10a8 5 0 0 1 16 0zM20 28h20l6 9H14z" fill="#e59a17" />
-      <circle cx="29" cy="4" r="3" fill="#e59a17" />
-    </svg>
-  )
-}
-
 function Welcome({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<Mode>('guest')
   const tabs: [Mode, string][] = [
@@ -25,11 +15,9 @@ function Welcome({ onDone }: { onDone: () => void }) {
   ]
   return (
     <main className="sign-in">
-      <div className="pitch">
-        <h1>Order food by just asking.</h1>
-        <p>Genie finds it, checks it against your diet and allergies, and orders when you say yes.</p>
-      </div>
       <div className="sign-in-card">
+        <h1>Order food by just asking</h1>
+        <p>Genie checks your diet and allergies, and orders only when you say yes.</p>
         <div className="tabs">
           {tabs.map(([value, label]) => (
             <button key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>
@@ -39,6 +27,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
         </div>
         <ProfileForm key={mode} mode={mode} onDone={onDone} />
       </div>
+      <img src="/food/dishes/veg-thali.webp" alt="" />
     </main>
   )
 }
@@ -66,10 +55,7 @@ export default function App() {
   return (
     <div className={signedIn ? 'app signed-in' : 'app'}>
       <header>
-        <span className="logo">
-          <Lamp />
-          Twiggy Genie
-        </span>
+        <span className="logo">twiggy genie</span>
         {signedIn && (
           <nav>
             {(['home', 'orders', 'profile'] as Page[]).map((name) => (

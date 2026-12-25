@@ -61,6 +61,15 @@ function Steps({ steps, cost }: { steps: ToolStep[]; cost?: string }) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Speech = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
 
+function Microphone() {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <rect x="7.5" y="2.5" width="5" height="9" rx="2.5" />
+      <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
+    </svg>
+  )
+}
+
 export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [text, setText] = useState('')
@@ -201,7 +210,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
           <div className="chat-tools">
             {canSpeak && (
               <button className="link" onClick={switchVoice}>
-                {aloud ? '🔊 Voice on' : '🔇 Voice off'}
+                {aloud ? 'Voice on' : 'Voice off'}
               </button>
             )}
             {!empty && (
@@ -214,7 +223,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
         <div className="messages" ref={list}>
           {empty && (
             <section className="welcome">
-              <p>Say what you want, any way you like. Genie finds it and orders when you say yes.</p>
+              <p>Say what you want, any way you like. Nothing is ordered until you say yes.</p>
               <div className="ideas">
                 {ideas?.usual && (
                   <button
@@ -275,13 +284,13 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={1000}
-            placeholder="Tell Genie what you want…"
+            placeholder="What would you like?"
             aria-label="Message"
             autoFocus
           />
           {Speech && (
             <button type="button" onClick={listen} disabled={listening || busy} aria-label="Speak">
-              {listening ? '…' : '🎤'}
+              {listening ? '…' : <Microphone />}
             </button>
           )}
           <button className="primary" disabled={busy || !text.trim()}>

@@ -33,7 +33,7 @@ export function CartPanel({ state, busy, yes, onReview, onYes }: Props) {
           {open && (
             <div className="cart-items">
               <p className="muted">
-                {cart.restaurant?.name} · about {cart.delivery_minutes} min
+                {cart.restaurant?.name}, about {cart.delivery_minutes} min
               </p>
               <ul className="items">
                 {items.map((item) => (
@@ -76,7 +76,7 @@ export function CartPanel({ state, busy, yes, onReview, onYes }: Props) {
               )}
               <span>
                 <b aria-live="polite">
-                  {count} {count === 1 ? 'item' : 'items'} · ₹{cart.total}
+                  {count} {count === 1 ? 'item' : 'items'}, ₹{cart.total}
                 </b>
                 <span className="muted">{open ? 'Hide cart' : 'View cart'}</span>
               </span>

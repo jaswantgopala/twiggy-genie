@@ -40,7 +40,7 @@ export function PreviewCard({ preview, second, onYes, onNo }: PreviewProps) {
     <article className="card">
       <h3>{cart.restaurant.name}</h3>
       <p className="muted">
-        {cart.restaurant.cuisine} · {cart.restaurant.rating}★ · about {cart.delivery_minutes} min
+        {cart.restaurant.cuisine}, {cart.restaurant.rating}★, about {cart.delivery_minutes} min
       </p>
       <Items items={cart.items} total={cart.total} />
       <p className="muted">Deliver to {preview.address}</p>
@@ -89,7 +89,7 @@ export function OrderCard({ order: first }: { order: Order }) {
         <>
           <p className="muted" aria-live="polite">
             {STAGES[order.status as keyof typeof STAGES]}
-            {!finished && ` · about ${order.minutes_left} min left`}
+            {!finished && `, about ${order.minutes_left} min left`}
           </p>
           <ol className="stages">
             {NAMES.map((name, index) => (
