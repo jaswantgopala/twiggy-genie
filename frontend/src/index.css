@@ -562,9 +562,25 @@ legend {
   color: var(--accent);
 }
 .restaurants {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 22px 30px;
+  display: flex;
+  gap: 30px;
+}
+.restaurants:not(:has(section)) {
+  height: 0; /* every restaurant is wide */
+  margin-bottom: -16px;
+}
+.restaurants > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.filler {
+  flex: 1;
+  border: 0;
+  background: var(--soft);
+  color: var(--accent);
 }
 .restaurant {
   display: flex;
@@ -581,6 +597,10 @@ legend {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.wide .dishes {
+  display: grid;
+  column-gap: 30px;
 }
 .dishes li {
   display: flex;
