@@ -44,6 +44,28 @@ function minutes(dishes: Dish[]) {
   return least === most ? `${least} min` : `${least}–${most} min`
 }
 
+const SIZES = ['Standard', 'Regular', 'Large', 'Special', 'Combo']
+
+/** "Dal Makhani (Large)" is the large size of "Dal Makhani". */
+function nameAndSize(dish: Dish) {
+  const [, name, size] = dish.name.match(/^(.*) \((Regular|Large|Special|Combo)\)$/) ?? []
+  return { name: name ?? dish.name, size: size ?? 'Standard' }
+}
+
+/** One entry for each dish, with its sizes. The list arrives best first. */
+function bySize(dishes: Dish[], inCart: (dish: Dish) => number) {
+  const names = [...new Set(dishes.map((dish) => nameAndSize(dish).name))]
+  return names.map((name) => {
+    const all = dishes.filter((dish) => nameAndSize(dish).name === name)
+    // A menu can repeat a size. Show the one in the cart, or else the best rated one.
+    const sizes = SIZES.flatMap((size) => {
+      const same = all.filter((dish) => nameAndSize(dish).size === size)
+      return same.find(inCart) ?? same[0] ?? []
+    })
+    return { name, sizes, best: sizes.find(inCart) ?? all.find((dish) => sizes.includes(dish))! }
+  })
+}
+
 type Props = { state: CartState; busy: boolean; onAsk: (message: string) => void }
 
 export function Browse({ state, busy, onAsk }: Props) {
@@ -55,6 +77,7 @@ export function Browse({ state, busy, onAsk }: Props) {
   const [available, setAvailable] = useState<string[]>([]) // cuisines with food for this user
   const [error, setError] = useState('')
   const [shown, setShown] = useState(PAGE)
+  const [chosen, setChosen] = useState<string[]>([]) // sizes the user picked, newest first
   const [replacing, setReplacing] = useState('') // the dish that needs a new cart
   const { cart, saving, add, setQuantity, empty } = state
 
@@ -64,7 +87,7 @@ export function Browse({ state, busy, onAsk }: Props) {
 
   useEffect(() => {
     let old = false // a slow answer must not replace a newer one
-    const filters = new URLSearchParams({ query, limit: '20' })
+    const filters = new URLSearchParams({ query, limit: '20', all_sizes: 'true' })
     if (cuisine) filters.set('cuisine', cuisine)
     call<Results>('GET', `/api/restaurants/search?${filters}`).then(
       (fresh) => {
@@ -97,6 +120,8 @@ export function Browse({ state, busy, onAsk }: Props) {
 
   const restaurants = found?.results ?? []
   const locked = busy || saving
+  const inCart = (dish: Dish) =>
+    cart?.items.find((item) => item.dish_id === dish.id)?.quantity ?? 0
 
   return (
     <div className="browse">
@@ -156,20 +181,23 @@ export function Browse({ state, busy, onAsk }: Props) {
           </div>
         )}
         <div className="restaurants">
-          {restaurants.slice(0, shown).map(({ restaurant, dishes }) => (
-            <section key={restaurant.id}>
-              <div className="restaurant">
-                <h2>{restaurant.name}</h2>
-                <span className="muted">
-                  {restaurant.rating}★, {minutes(dishes)}
-                </span>
-              </div>
-              <ul className="dishes">
-                {dishes.map((dish) => {
-                  const inCart = cart?.items.find((item) => item.dish_id === dish.id)?.quantity
-                  if (replacing === dish.id)
-                    return (
-                      <li key={dish.id} className="replace">
+          {restaurants.slice(0, shown).map(({ restaurant, dishes }) => {
+            const list = bySize(dishes, inCart).map(({ name, sizes, best }) => {
+              const picked = chosen.find((id) => sizes.some((dish) => dish.id === id))
+              return { name, sizes, dish: sizes.find((dish) => dish.id === picked) ?? best }
+            })
+            return (
+              <section key={restaurant.id}>
+                <div className="restaurant">
+                  <h2>{restaurant.name}</h2>
+                  <span className="muted">
+                    {restaurant.rating}★, {minutes(list.map(({ dish }) => dish))}
+                  </span>
+                </div>
+                <ul className="dishes">
+                  {list.map(({ name, sizes, dish }) =>
+                    replacing === dish.id ? (
+                      <li key={name} className="replace">
                         <p>Your cart is from {cart?.restaurant?.name}.</p>
                         <div className="actions">
                           <button
@@ -182,43 +210,60 @@ export function Browse({ state, busy, onAsk }: Props) {
                           <button onClick={() => setReplacing('')}>Keep it</button>
                         </div>
                       </li>
-                    )
-                  return (
-                    <li key={dish.id}>
-                      <div>
-                        <h3>{dish.name}</h3>
-                        <p className="muted">
-                          {SPICE[dish.spice_level]}, {dish.rating}★
-                        </p>
-                        <p>₹{dish.price}</p>
-                      </div>
-                      <div className="picture">
-                        <DishPhoto name={dish.name} />
-                        <div className="buy">
-                          {inCart ? (
-                            <Stepper
-                              name={dish.name}
-                              quantity={inCart}
-                              disabled={locked}
-                              onChange={(quantity) => setQuantity(dish.id, quantity)}
-                            />
-                          ) : (
-                            <button
-                              disabled={locked}
-                              onClick={() => addDish(dish, restaurant)}
-                              aria-label={`Add ${dish.name} from ${restaurant.name}`}
+                    ) : (
+                      <li key={name}>
+                        <div>
+                          <h3>{name}</h3>
+                          <p className="muted">
+                            {SPICE[dish.spice_level]}, {dish.rating}★
+                          </p>
+                          {sizes.length > 1 ? (
+                            <select
+                              value={dish.id}
+                              onChange={(event) => setChosen([event.target.value, ...chosen])}
+                              aria-label={`Size of ${name}`}
                             >
-                              Add
-                            </button>
+                              {sizes.map((size) => (
+                                <option key={size.id} value={size.id}>
+                                  {nameAndSize(size).size}, ₹{size.price}
+                                  {size !== dish && inCart(size) > 0 && ` (${inCart(size)} in cart)`}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <p>
+                              {nameAndSize(dish).size}, ₹{dish.price}
+                            </p>
                           )}
                         </div>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
+                        <div className="picture">
+                          <DishPhoto name={name} />
+                          <div className="buy">
+                            {inCart(dish) ? (
+                              <Stepper
+                                name={dish.name}
+                                quantity={inCart(dish)}
+                                disabled={locked}
+                                onChange={(quantity) => setQuantity(dish.id, quantity)}
+                              />
+                            ) : (
+                              <button
+                                disabled={locked}
+                                onClick={() => addDish(dish, restaurant)}
+                                aria-label={`Add ${dish.name} from ${restaurant.name}`}
+                              >
+                                Add
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </section>
+            )
+          })}
         </div>
         {restaurants.length > shown && (
           <button className="more" onClick={() => setShown(shown + PAGE)}>

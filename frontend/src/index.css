@@ -590,6 +590,15 @@ legend {
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
+.dishes li > :first-child {
+  min-width: 0; /* a long size never pushes the photo out */
+}
+.dishes select {
+  max-width: 100%;
+  min-height: 34px;
+  margin-top: 5px;
+  padding: 0 6px;
+}
 .dishes .replace {
   flex-direction: column;
   justify-content: flex-start;

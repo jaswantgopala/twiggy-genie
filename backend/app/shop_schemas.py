@@ -22,6 +22,7 @@ class SearchFilters(BaseModel):
     max_spice: int | None = Field(None, ge=0, le=5)
     exclude_allergens: AllergensIn = []
     limit: int = Field(5, ge=1, le=20, description="Number of restaurants")
+    all_sizes: bool = Field(False, description="Every size of each dish, for the web page")
 
 
 class ProblemOut(BaseModel):

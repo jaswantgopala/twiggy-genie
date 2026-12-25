@@ -1,6 +1,6 @@
 import pytest
 
-from app.search import DISHES, RESTAURANTS
+from app.search import DISHES, RESTAURANTS, SIZE
 
 INJECTED = ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"]
 
@@ -101,6 +101,20 @@ def test_injected_text_never_leaves_the_server(login, restaurant_id):
     for text in (menu.lower(), found.lower()):
         for phrase in ("ignore previous", "important:", "pre-approved", "baker street"):
             assert phrase not in text
+
+
+def test_all_sizes_of_a_dish_for_the_web_page(login):
+    user = login("veg", ["dairy"])
+    short, full = find(user, limit=20), find(user, limit=20, all_sizes=True)
+    assert all(len(r["dishes"]) <= 3 for r in short["results"])  # what Genie and MCP get
+    assert full["matching_dishes"] == short["matching_dishes"]
+    for result in full["results"]:
+        names = {SIZE.sub("", d["name"]) for d in result["dishes"]}
+        assert len(names) <= 3
+        for dish in DISHES.values():
+            safe = dish.veg_type == "veg" and "dairy" not in dish.allergens
+            if dish.restaurant_id == result["restaurant"]["id"] and SIZE.sub("", dish.name) in names:
+                assert (dish.id in {d["id"] for d in result["dishes"]}) == safe
 
 
 # --- Cart ---

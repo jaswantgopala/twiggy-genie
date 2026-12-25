@@ -1,4 +1,6 @@
 """Search and menus. A user's diet and allergens are always applied."""
+import re
+
 from app.catalog import Dish, Restaurant, load_dishes, load_restaurants
 from app.models import User
 from app.rules import Diet, check_dish, check_restaurant, delivery_minutes
@@ -21,6 +23,7 @@ for _dish in DISHES.values():
     MENUS.setdefault(_dish.restaurant_id, []).append(_dish)
 
 DISHES_PER_RESTAURANT = 3
+SIZE = re.compile(r" \((Regular|Large|Special|Combo)\)$")  # "Dal Makhani (Large)"
 # Words people use when asking for food that are never part of a dish name.
 GENERAL_WORDS = {"breakfast", "lunch", "dinner", "meal", "snack", "food", "dish", "option"}
 
@@ -115,6 +118,15 @@ def _suggest(options: list[tuple[Dish, int]], f: SearchFilters) -> list[Suggesti
     return suggestions
 
 
+def _best(dishes: list[Dish], all_sizes: bool) -> list[Dish]:
+    """The best dishes of one restaurant. The dataset stores each size as its own dish."""
+    dishes = sorted(dishes, key=lambda d: (-d.rating, d.price, d.id))
+    if not all_sizes:
+        return dishes[:DISHES_PER_RESTAURANT]
+    names = list(dict.fromkeys(SIZE.sub("", d.name) for d in dishes))[:DISHES_PER_RESTAURANT]
+    return [d for d in dishes if SIZE.sub("", d.name) in names]
+
+
 def search(user: User, f: SearchFilters) -> SearchOut:
     diet = Diet(user.diet)
     allergens = frozenset(user.allergens) | frozenset(f.exclude_allergens)
@@ -147,12 +159,7 @@ def search(user: User, f: SearchFilters) -> SearchOut:
         results=[
             SearchResult(
                 restaurant=restaurant_out(RESTAURANTS[rid]),
-                dishes=[
-                    dish_out(d, user)
-                    for d in sorted(found[rid], key=lambda d: (-d.rating, d.price, d.id))[
-                        :DISHES_PER_RESTAURANT
-                    ]
-                ],
+                dishes=[dish_out(d, user) for d in _best(found[rid], f.all_sizes)],
             )
             for rid in best_first[: f.limit]
         ],
