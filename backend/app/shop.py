@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from app import cart, ideas, orders, search
+from app import cart, ideas, orders, search, spending
 from app.auth import CurrentUser
 from app.db import Db
 from app.ideas import IdeasOut
@@ -19,6 +19,7 @@ from app.shop_schemas import (
     SearchOut,
     UpdateItem,
 )
+from app.spending import SpendingOut
 
 router = APIRouter(prefix="/api")
 
@@ -36,6 +37,11 @@ def get_menu(restaurant_id: str, user: CurrentUser) -> MenuOut:
 @router.get("/ideas")
 def get_ideas(user: CurrentUser, db: Db) -> IdeasOut:
     return ideas.get_ideas(db, user)
+
+
+@router.get("/spending")
+def get_spending(user: CurrentUser, db: Db) -> SpendingOut:
+    return spending.get_spending(db, user)
 
 
 @router.get("/cart")

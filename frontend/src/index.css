@@ -22,6 +22,7 @@
   --soft: #f3f3f3;
   --brand: #7a1f4b; /* plum, for buttons */
   --accent: #7a1f4b; /* plum, for words */
+  --bar: #a8447a; /* a lighter plum, for charts */
   --alert: #b3261e;
   --good: #1f7a4d;
   color-scheme: light dark;
@@ -40,6 +41,7 @@
     --soft: #282425;
     --brand: #9c3165;
     --accent: #f0a0c4;
+    --bar: #c2528a;
     --alert: #ffa79b;
     --good: #6cc797;
   }
@@ -419,6 +421,56 @@ legend {
 .stages .reached {
   border-color: var(--good);
   color: var(--text);
+}
+
+/* Food spending, one bar for each day */
+.spending {
+  min-height: 252px; /* the orders below stay still while it loads */
+}
+.spending:not([aria-busy], :has(.bars)) {
+  min-height: 0;
+}
+.orders {
+  display: grid;
+  gap: 28px;
+}
+.amount {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 10px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.bars button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.8125rem;
+}
+.bars .space {
+  height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.bar {
+  width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--bar);
+}
+.bars:has(.picked) button:not(.picked) .bar {
+  opacity: 0.45;
 }
 
 /* The home page. A phone shows Food or Genie, with the cart at the bottom. */
@@ -810,6 +862,19 @@ legend {
   }
   .home .chat:last-child {
     grid-row: 1 / 3; /* the cart is empty, so the chat uses its space */
+  }
+  .page:has(.spending) {
+    grid-template-columns: clamp(350px, 31vw, 440px) minmax(0, 1fr);
+    align-items: start;
+    max-width: none;
+  }
+  .spending {
+    position: sticky;
+    top: 0;
+  }
+  .orders {
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    align-items: start;
   }
   .group {
     grid-template-columns: minmax(0, 1fr) clamp(350px, 31vw, 440px);

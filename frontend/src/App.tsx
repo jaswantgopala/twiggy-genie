@@ -3,7 +3,7 @@ import { call, isSignedIn, signOut, type Order, type Profile } from './api'
 import { Chat } from './Chat'
 import { GroupPage } from './GroupPage'
 import { StartGroup } from './StartGroup'
-import { OrderCard } from './OrderCard'
+import { OrdersPage } from './OrdersPage'
 import { ProfileForm, type Mode } from './ProfileForm'
 
 type Page = 'home' | 'group' | 'orders' | 'profile'
@@ -101,13 +101,7 @@ export default function App() {
         <Loaded<Order[]>
           key="orders" // separate keys, so one page never shows the other's data
           path="/api/orders"
-          show={(orders) =>
-            orders.length ? (
-              orders.map((order) => <OrderCard key={order.id} order={order} />)
-            ) : (
-              <p>No orders yet. Ask Genie for something tasty.</p>
-            )
-          }
+          show={(orders) => <OrdersPage orders={orders} />}
         />
       ) : page === 'profile' ? (
         <Loaded<Profile>

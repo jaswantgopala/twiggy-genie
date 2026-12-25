@@ -64,7 +64,9 @@ export function PreviewCard({ preview, second, onYes, onNo }: PreviewProps) {
   )
 }
 
-export function OrderCard({ order: first }: { order: Order }) {
+type OrderProps = { order: Order; onCancel?: () => void }
+
+export function OrderCard({ order: first, onCancel }: OrderProps) {
   const [order, setOrder] = useState(first)
   const [problem, setProblem] = useState('')
   const finished = order.status === 'DELIVERED' || order.status === 'CANCELLED'
@@ -79,6 +81,7 @@ export function OrderCard({ order: first }: { order: Order }) {
   async function cancel() {
     try {
       setOrder(await call<Order>('POST', `/api/orders/${order.id}/cancel`))
+      onCancel?.()
     } catch (error) {
       setProblem((error as Error).message)
     }
