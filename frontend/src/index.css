@@ -313,26 +313,34 @@ legend {
 .ideas .chip {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 0;
+  gap: 10px;
+  min-height: 0;
+  padding: 5px 0;
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: none;
-  color: var(--accent);
   text-align: left;
+}
+.ideas .chip:hover {
+  color: var(--accent);
+}
+.ideas .chip::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--accent);
 }
 .ideas :is(img, .no-photo, .scooter) {
   flex: none;
-  width: 54px;
-  height: 40px;
+  width: 44px;
+  height: 32px;
   padding: 0;
   border-radius: 6px;
   object-fit: cover;
   font-size: 0.625rem;
 }
 .ideas .scooter {
-  padding: 6px 8px;
+  padding: 5px 7px;
   background: var(--soft);
 }
 .hello {
@@ -341,8 +349,8 @@ legend {
   gap: 12px;
 }
 .hello .lamp {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
 }
 .lamp {
   flex: none;
