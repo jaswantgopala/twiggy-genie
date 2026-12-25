@@ -872,10 +872,6 @@ legend {
     position: sticky;
     top: 0;
   }
-  .orders {
-    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-    align-items: start;
-  }
   .group {
     grid-template-columns: minmax(0, 1fr) clamp(350px, 31vw, 440px);
     grid-template-rows: minmax(0, 1fr);
@@ -918,5 +914,15 @@ legend {
   .sign-in select,
   .sign-in button {
     min-height: 36px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .orders {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .orders > :last-child:nth-child(odd) {
+    grid-column: 1 / -1; /* no gap beside the last order */
   }
 }

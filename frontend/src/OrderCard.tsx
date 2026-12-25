@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { call, type Item, type Order, type Preview } from './api'
 import { DishPhoto } from './DishPhoto'
 import { watchOrders } from './live'
@@ -64,9 +64,13 @@ export function PreviewCard({ preview, second, onYes, onNo }: PreviewProps) {
   )
 }
 
-type OrderProps = { order: Order; onCancel?: () => void }
+type OrderProps = {
+  order: Order
+  onCancel?: () => void
+  children?: ReactNode // shown once the order is finished
+}
 
-export function OrderCard({ order: first, onCancel }: OrderProps) {
+export function OrderCard({ order: first, onCancel, children }: OrderProps) {
   const [order, setOrder] = useState(first)
   const [problem, setProblem] = useState('')
   const finished = order.status === 'DELIVERED' || order.status === 'CANCELLED'
@@ -104,6 +108,7 @@ export function OrderCard({ order: first, onCancel }: OrderProps) {
       <Items items={order.items} total={order.total} />
       {problem && <p className="error">{problem}</p>}
       {order.can_cancel && <button onClick={cancel}>Cancel order</button>}
+      {finished && children}
     </article>
   )
 }

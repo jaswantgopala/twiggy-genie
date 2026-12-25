@@ -4,7 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from app import cart, ideas, orders, search, spending
+from app import again, cart, ideas, orders, search, spending
+from app.again import AgainIn, AgainOut, PastOrderOut
 from app.auth import CurrentUser
 from app.db import Db
 from app.ideas import IdeasOut
@@ -75,8 +76,8 @@ def place_order(body: PlaceOrder, user: CurrentUser, db: Db) -> PlaceOut:
 
 
 @router.get("/orders")
-def list_orders(user: CurrentUser, db: Db) -> list[OrderOut]:
-    return orders.list_orders(db, user)
+def list_orders(user: CurrentUser, db: Db) -> list[PastOrderOut]:
+    return again.past_orders(db, user)
 
 
 @router.get("/orders/live")  # must stay above /orders/{order_id}
@@ -93,6 +94,11 @@ def live_orders(user: CurrentUser, db: Db) -> StreamingResponse:
 @router.get("/orders/{order_id}")
 def track_order(order_id: str, user: CurrentUser, db: Db) -> OrderOut:
     return orders.track_order(db, user, order_id)
+
+
+@router.post("/orders/{order_id}/again")
+def order_again(order_id: str, body: AgainIn, user: CurrentUser, db: Db) -> AgainOut:
+    return again.order_again(db, user, order_id, body.replace)
 
 
 @router.post("/orders/{order_id}/cancel")

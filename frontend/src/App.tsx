@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { call, isSignedIn, signOut, type Order, type Profile } from './api'
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { call, isSignedIn, signOut, type Profile } from './api'
 import { Chat } from './Chat'
 import { GroupPage } from './GroupPage'
 import { StartGroup } from './StartGroup'
@@ -98,10 +98,10 @@ export default function App() {
       ) : page === 'group' ? (
         <StartGroup onStart={openGroup} />
       ) : page === 'orders' ? (
-        <Loaded<Order[]>
+        <Loaded<ComponentProps<typeof OrdersPage>['orders']>
           key="orders" // separate keys, so one page never shows the other's data
           path="/api/orders"
-          show={(orders) => <OrdersPage orders={orders} />}
+          show={(orders) => <OrdersPage orders={orders} onCart={() => setPage('home')} />}
         />
       ) : page === 'profile' ? (
         <Loaded<Profile>
