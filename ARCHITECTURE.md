@@ -63,7 +63,9 @@ preview was made and is still correct, but the client must be the one to ask its
 2. Otherwise the model gets the profile, the cart, the city's cuisines and 9 tools.
 3. The model calls tools, up to 7 rounds. Every call goes through the real MCP server.
 4. When a preview is ready, code writes the order summary, so prices are never made up.
-5. Each step is streamed to the page as it happens, with the time and number of AI requests.
+5. Each step, and each word of a reply, is streamed to the page as it happens. Text that starts to
+   look like an order waits, because only code may show an order. If a model stops halfway, the
+   next model starts the reply again.
 
 **Ask or act?** Genie acts when it knows any dish, cuisine, taste, meal or diet. It asks one short
 question when there is no clue what to eat, such as "I'm hungry". The preview makes acting safe: a

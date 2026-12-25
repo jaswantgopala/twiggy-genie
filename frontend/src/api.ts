@@ -43,6 +43,7 @@ export type ToolStep = { name: string; ok: boolean; arguments: Record<string, un
 
 export type ChatEvent =
   | ({ type: 'tool' } & ToolStep)
+  | { type: 'words'; text: string } // the reply so far
   | {
       type: 'reply'
       text: string

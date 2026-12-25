@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { call, chat, SignedOut, type Ideas, type Order, type Preview, type ToolStep } from './api'
 import { Browse } from './Browse'
 import { CartPanel } from './CartPanel'
 import { OrderCard, PreviewCard } from './OrderCard'
 import { useCart } from './useCart'
 import { canSpeak, previewInWords, speak, stopSpeaking } from './voice'
+import { Words } from './Words'
 
 type Message = {
   role: 'user' | 'assistant'
@@ -15,6 +16,7 @@ type Message = {
   needsYes?: boolean
   second?: boolean
   cost?: string
+  live?: boolean // answered just now, so its words appear one by one
 }
 
 const IDEAS = ['Something spicy under ₹300', 'Kuch halka sa khana hai', 'Where is my order?']
@@ -31,11 +33,6 @@ const STEP_NAMES: Record<string, string> = {
   place_order: 'Confirm the order',
   track_order: 'Track the order',
   cancel_order: 'Cancel the order',
-}
-
-/** Shows **bold** text. Everything else stays plain text, so replies cannot add HTML. */
-function rich(text: string): ReactNode[] {
-  return text.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
 }
 
 function Steps({ steps, cost }: { steps: ToolStep[]; cost?: string }) {
@@ -99,15 +96,17 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     })
   }, [onSignedOut])
 
+  const toEnd = useCallback(() => {
+    list.current?.scrollTo({ top: empty ? 0 : list.current.scrollHeight })
+  }, [empty])
+
   // Keep the newest message in sight: the Yes button appears last, and the cart can take some room.
   useEffect(() => {
-    const box = list.current!
-    const toEnd = () => box.scrollTo({ top: empty ? 0 : box.scrollHeight })
     toEnd()
     const watcher = new ResizeObserver(toEnd)
-    watcher.observe(box)
+    watcher.observe(list.current!)
     return () => watcher.disconnect()
-  }, [messages, view, busy, empty])
+  }, [messages, view, busy, toEnd])
 
   function updateLast(change: (last: Message) => Partial<Message>) {
     setMessages((all) => [...all.slice(0, -1), { ...all.at(-1)!, ...change(all.at(-1)!) }])
@@ -125,7 +124,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
     setMessages((all) => [
       ...all.map((m) => ({ ...m, needsYes: false })),
       { role: 'user', text: message },
-      { role: 'assistant', text: '' },
+      { role: 'assistant', text: '', live: true },
     ])
     let usedPlaceOrder = false
     try {
@@ -133,7 +132,9 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
         if (event.type === 'tool') {
           usedPlaceOrder ||= event.name === 'place_order'
           setCartVersion((version) => version + 1)
-          updateLast((last) => ({ steps: [...(last.steps ?? []), event] }))
+          updateLast((last) => ({ text: '', steps: [...(last.steps ?? []), event] }))
+        } else if (event.type === 'words') {
+          updateLast(() => ({ text: event.text }))
         } else if (event.type === 'reply') {
           const second = answeredPreview && usedPlaceOrder && event.needs_yes
           updateLast(() => ({
@@ -265,7 +266,11 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
                 />
               ) : (
                 <p className="bubble">
-                  {m.text ? rich(m.text) : <span className="thinking">Genie is thinking…</span>}
+                  {m.text ? (
+                    <Words text={m.text} live={m.live} onGrow={toEnd} />
+                  ) : (
+                    <span className="thinking">Genie is thinking…</span>
+                  )}
                 </p>
               )}
               {m.order && <OrderCard order={m.order} />}

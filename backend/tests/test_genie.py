@@ -18,6 +18,7 @@ from app.genie import (
     dish_to_replace,
     is_clear_yes,
     model_tools,
+    words_to_show,
     without_inventions,
 )
 from app.mcp_server import make_mcp_app, mcp
@@ -44,11 +45,14 @@ class Model:
             raise llm.ModelsBusy
         step = self.script.pop(0)
         message = {"content": step}
+        if isinstance(step, str):
+            for end in range(1, len(step) + 1):
+                yield step[:end]
         if isinstance(step, tuple):
             name, arguments = step
             function = {"name": name, "arguments": json.dumps(arguments)}
             message = {"content": None, "tool_calls": [{"id": "c1", "function": function}]}
-        return llm.Answer(message, "pretend", 100, 10)
+        yield llm.Answer(message, "pretend", 100, 10)
 
 
 @pytest.fixture
@@ -88,6 +92,7 @@ def new_chat(client, sessions, monkeypatch):
             events = [json.loads(line) for line in reply.text.splitlines()]
             return {
                 "tools": [e["name"] for e in events if e["type"] == "tool"],
+                "words": [e["text"] for e in events if e["type"] == "words"],
                 "results": [e["result"] for e in events if e["type"] == "tool"],
                 **next(e for e in events if e["type"] == "reply"),
                 "cost": events[-1],
@@ -220,16 +225,113 @@ def test_not_a_clear_yes(text):
     assert not is_clear_yes(text)
 
 
+def stream(*chunks, end="data: [DONE]\n\n"):
+    """An answer the way Groq streams it."""
+    return httpx2.Response(200, text="".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + end)
+
+
+def delta(finish=None, **changes):
+    return {"choices": [{"delta": changes, "finish_reason": finish}]}
+
+
+HI = [delta(content="h"), delta(content="i"), delta("stop")]
+
+
+def ask(monkeypatch, models, reply):
+    """Everything llm.ask yields, with `reply` in place of Groq."""
+    transport = httpx2.MockTransport(reply)
+    monkeypatch.setattr(llm.settings, "llm_models", models)
+    monkeypatch.setattr(llm, "_http", lambda: httpx2.AsyncClient(transport=transport))
+
+    async def collect():
+        return [part async for part in llm.ask([], [])]
+
+    return anyio.run(collect)
+
+
+@pytest.fixture(autouse=True)
+def nothing_is_busy(monkeypatch):
+    monkeypatch.setattr(llm, "_busy_until", {})
+
+
+@pytest.mark.parametrize("place", [lambda u: {"usage": u}, lambda u: {"x_groq": {"usage": u}}])
+def test_words_arrive_one_by_one(monkeypatch, place):
+    usage = place({"prompt_tokens": 7, "completion_tokens": 2})
+    *words, answer = ask(monkeypatch, "a", lambda _: stream(*HI, {"choices": [], **usage}))
+    assert words == ["h", "hi"]
+    assert answer == llm.Answer({"content": "hi"}, "a", 7, 2)
+
+
+def test_tool_calls_in_pieces_and_whole(monkeypatch):
+    def piece(index, name=None, arguments="", **more):
+        return {"index": index, "function": {"name": name, "arguments": arguments}, **more}
+
+    chunks = [
+        delta(tool_calls=[piece(0, "search", '{"que', id="x")]),
+        delta(tool_calls=[piece(0, None, 'ry": "dal"}')]),
+        delta("tool_calls", tool_calls=[piece(1, "view_cart", "{}", id="y")]),
+    ]
+    [answer] = ask(monkeypatch, "a", lambda _: stream(*chunks))
+    assert answer.message["tool_calls"] == [
+        {"id": "x", "function": {"name": "search", "arguments": '{"query": "dal"}'}},
+        {"id": "y", "function": {"name": "view_cart", "arguments": "{}"}},
+    ]
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        lambda: stream(delta(content="Try"), end=""),  # the connection was lost
+        lambda: stream(delta(content="Try"), {"error": {"message": "tool_use_failed"}}),
+        lambda: stream(delta(content="Try"), end="data: {oops\n\n"),
+    ],
+)
+def test_next_model_starts_again_after_a_broken_answer(monkeypatch, broken):
+    replies = [broken(), stream(*HI)]
+    *words, answer = ask(monkeypatch, "a,b", lambda _: replies.pop(0))
+    assert words == ["Try", "h", "hi"]
+    assert (answer.model, answer.message) == ("b", {"content": "hi"})
+
+
+def test_all_models_failing_is_reported(monkeypatch):
+    with pytest.raises(llm.ModelsBusy):
+        ask(monkeypatch, "a,b", lambda _: httpx2.Response(500))
+
+
+def test_reply_is_sent_word_by_word(new_chat, model):
+    model.script = ["What would you like?"]
+    shown = new_chat()("I'm hungry")
+    assert shown["words"] == ["What", "What would", "What would you"]
+    assert shown["text"] == "What would you like?"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["**Dragon Express 9**\n- 2 × Dal", "Your order:\n- Dal ", "2 x Dal Makhani ", "Total: ₹818 ",
+     "Dal is ready. Reply yes to confirm "],
+)
+def test_text_like_an_order_waits(text):
+    assert words_to_show(text) == ""
+
+
+def test_normal_text_does_not_wait():
+    assert words_to_show("Try Dal Makhani for ₹409, it is **great** tod") == (
+        "Try Dal Makhani for ₹409, it is **great**"
+    )
+
+
+def test_no_words_when_the_order_preview_comes_next(new_chat, model):
+    model.script = [ORDER[0], ORDER[1], "I added it to your cart."]
+    shown = new_chat()("I want medu vada")
+    assert shown["words"] == [] and shown["needs_yes"]
+
+
 def test_waits_when_every_model_is_busy_for_a_moment(monkeypatch):
     replies = [
         httpx2.Response(429, headers={"retry-after": "0.1"}),
-        httpx2.Response(200, json={"choices": [{"message": {"content": "hi"}}]}),
+        stream(*HI),
     ]
-    transport = httpx2.MockTransport(lambda _: replies.pop(0))
-    monkeypatch.setattr(llm, "_busy_until", {})
-    monkeypatch.setattr(llm.settings, "llm_models", "a")
-    monkeypatch.setattr(llm, "_http", lambda: httpx2.AsyncClient(transport=transport))
-    assert anyio.run(llm.ask, [], []).model == "a"
+    assert ask(monkeypatch, "a", lambda _: replies.pop(0))[-1].model == "a"
 
 
 def test_next_model_is_used_when_one_is_busy(monkeypatch):
@@ -242,15 +344,10 @@ def test_next_model_is_used_when_one_is_busy(monkeypatch):
             return httpx2.Response(429, headers={"retry-after": "60"})
         if model == "b":
             return httpx2.Response(500)
-        return httpx2.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+        return stream(*HI)
 
-    monkeypatch.setattr(llm, "_busy_until", {})
-    monkeypatch.setattr(llm.settings, "llm_models", "a,b,c")
-    monkeypatch.setattr(
-        llm, "_http", lambda: httpx2.AsyncClient(transport=httpx2.MockTransport(reply))
-    )
-    assert anyio.run(llm.ask, [], []).model == "c"
-    assert anyio.run(llm.ask, [], []).model == "c"
+    assert ask(monkeypatch, "a,b,c", reply)[-1].model == "c"
+    assert ask(monkeypatch, "a,b,c", reply)[-1].model == "c"
     assert asked == ["a", "b", "c", "b", "c"]  # "a" is skipped until it is free again
 
 

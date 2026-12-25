@@ -7,6 +7,7 @@ import json
 import re
 import time
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 
 import httpx2
 from anyio.to_thread import run_sync
@@ -88,6 +89,10 @@ FAKE_PREVIEW = re.compile(
     re.I,
 )
 
+# Text that is starting to look like an order is not shown while it is written. The real preview
+# replaces it, or the whole reply arrives at once.
+LIKE_AN_ORDER = re.compile(r"\btotal\b|\d\s*[×x]\s|^\s*[-•*]\s|^\*\*", re.I | re.M)
+
 CUISINES = {restaurant.cuisine.lower() for restaurant in RESTAURANTS.values()}
 LIMITS = {"max_price", "max_total", "max_minutes", "min_rating"}
 NUMBER_WORDS = re.compile(r"\b(hundred|thousand|hour|half|sau|hazaar|hazar|ghanta|ghante)", re.I)
@@ -135,6 +140,12 @@ def dish_to_replace(text: str, items: list[dict]) -> str | None:
         return named[0] if len(named) == 1 else None
     # No dish is named, as in "swap it": clear only if there is one dish in the cart.
     return items[0]["dish_id"] if len(items) == 1 and not old & DISH_WORDS else None
+
+
+def words_to_show(text: str) -> str:
+    """The finished words of a reply that is still being written, or "" if it must wait."""
+    ready = re.sub(r"\S*$", "", text).rstrip()
+    return "" if LIKE_AN_ORDER.search(ready) or FAKE_PREVIEW.search(ready) else ready
 
 
 def without_inventions(arguments: dict, messages: list[dict]) -> dict:
@@ -304,7 +315,7 @@ def _system(user: User, cart: str, usual: Usual | None) -> dict:
 async def run_turn(
     mcp_app: Starlette, user: User, authorization: str, text: str, review: bool = False
 ) -> AsyncIterator[dict]:
-    """Yields each tool call as it happens, then the reply, then the turn's cost."""
+    """Yields each tool call and word as it happens, then the full reply, then the turn's cost."""
     started = time.monotonic()
     used = {"model_calls": 0, "tool_calls": 0, "tokens_in": 0, "tokens_out": 0, "models": []}
     messages, waiting_id = await run_sync(_load, user.id)
@@ -364,7 +375,16 @@ async def run_turn(
             cart_ready = False
             for _ in range(MAX_STEPS):
                 try:
-                    answer = await llm.ask([_system(user, cart, usual), *_recent(messages)], tools)
+                    shown = ""
+                    prompt = [_system(user, cart, usual), *_recent(messages)]
+                    async with aclosing(llm.ask(prompt, tools)) as parts:
+                        async for part in parts:
+                            if isinstance(part, llm.Answer):
+                                answer = part
+                            elif not cart_ready and shown != (words := words_to_show(part)):
+                                # With a full cart the order preview comes next, not these words.
+                                shown = words
+                                yield {"type": "words", "text": words}
                 except llm.ModelsBusy:
                     reply = "I'm getting too many requests right now. Please try again in a minute."
                     if cart_ready:  # only the preview is missing, and that needs no AI
