@@ -13,6 +13,8 @@ type Results = {
   blocked_for_safety: number
 }
 
+type Menu = { restaurant: Restaurant; dishes: (Dish & { allowed: boolean })[] }
+
 const CUISINES = [
   'South Indian',
   'North Indian',
@@ -77,9 +79,15 @@ function arrange<T extends { list: unknown[] }>(restaurants: T[], wanted: number
   return best
 }
 
-type Props = { state: CartState; busy: boolean; onAsk: (message: string) => void }
+type Props = {
+  state: CartState
+  busy: boolean
+  adding: boolean // show everything from the cart's restaurant first
+  onAdding: (on: boolean) => void
+  onAsk: (message: string) => void
+}
 
-export function Browse({ state, busy, onAsk }: Props) {
+export function Browse({ state, busy, adding, onAdding, onAsk }: Props) {
   const [profile, setProfile] = useState<Profile>()
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
@@ -94,7 +102,9 @@ export function Browse({ state, busy, onAsk }: Props) {
   const [replacing, setReplacing] = useState('') // the dish that needs a new cart
   const [columns, setColumns] = useState(1)
   const [showHidden, setShowHidden] = useState(false)
+  const [menu, setMenu] = useState<Menu>() // of the restaurant in the cart
   const area = useRef<HTMLDivElement>(null)
+  const menuTop = useRef<HTMLDivElement>(null)
   const { cart, saving, add, setQuantity, empty } = state
 
   useLayoutEffect(() => {
@@ -139,6 +149,25 @@ export function Browse({ state, busy, onAsk }: Props) {
     }
   }, [filters, query, cuisine, kind])
 
+  const menuOf = adding ? cart?.restaurant?.id : undefined
+  useEffect(() => {
+    if (!menuOf) return
+    let old = false
+    call<Menu>('GET', `/api/restaurants/${menuOf}/menu`).then(
+      (fresh) => !old && setMenu(fresh),
+      (problem: Error) => !old && setError(problem.message),
+    )
+    return () => {
+      old = true
+    }
+  }, [menuOf])
+
+  // Wait for the menu: if it grows after the scroll, the browser moves the page again.
+  const menuReady = !!menuOf && menu?.restaurant.id === menuOf
+  useEffect(() => {
+    if (menuReady) menuTop.current?.scrollIntoView({ block: 'start' })
+  }, [menuReady])
+
   async function addDish(dish: Dish, restaurant: Restaurant) {
     // One order comes from one restaurant, so ask before emptying the cart.
     if (cart?.restaurant && cart.restaurant.id !== restaurant.id) return setReplacing(dish.id)
@@ -151,19 +180,30 @@ export function Browse({ state, busy, onAsk }: Props) {
     await add(dish.id)
   }
 
-  const restaurants = found?.results ?? []
+  // The menu of the cart's restaurant is shown above the others, not among them.
+  const restaurants = (found?.results ?? []).filter(({ restaurant }) => restaurant.id !== menuOf)
   const cuisines = available[kind] ?? available[''] ?? []
   const locked = busy || saving
   const inCart = (dish: Dish) =>
     cart?.items.find((item) => item.dish_id === dish.id)?.quantity ?? 0
 
-  const lists = restaurants.map(({ restaurant, dishes }) => ({
+  const withSizes = ({ restaurant, dishes }: Results['results'][number]) => ({
     restaurant,
     list: bySize(dishes, inCart).map(({ name, sizes, best }) => {
       const picked = chosen.find((id) => sizes.some((dish) => dish.id === id))
       return { name, sizes, dish: sizes.find((dish) => dish.id === picked) ?? best }
     }),
-  }))
+  })
+  const lists = restaurants.map(withSizes)
+  const more =
+    menuReady && menu
+      ? withSizes({
+          restaurant: menu.restaurant,
+          dishes: menu.dishes
+            .filter((dish) => dish.allowed && (!kind || (dish.veg_type === 'veg') === (kind === 'veg_only')))
+            .sort((a, b) => b.rating - a.rating),
+        })
+      : null
 
   const { top, wide } = arrange(lists, shown, columns)
   const level = top.length + wide.length
@@ -178,7 +218,7 @@ export function Browse({ state, busy, onAsk }: Props) {
     )
   }
 
-  const section = ({ restaurant, list }: (typeof lists)[number], wide = false) => (
+  const section = ({ restaurant, list }: ReturnType<typeof withSizes>, wide = false) => (
     <section key={restaurant.id} className={wide ? 'wide' : ''}>
       <div className="restaurant">
         <h2>{restaurant.name}</h2>
@@ -201,6 +241,15 @@ export function Browse({ state, busy, onAsk }: Props) {
                 </button>
                 <button onClick={() => setReplacing('')}>Keep it</button>
               </div>
+              <button
+                className="link"
+                onClick={() => {
+                  setReplacing('')
+                  onAdding(true)
+                }}
+              >
+                Add more from {cart?.restaurant?.name}
+              </button>
             </li>
           ) : (
             <DishRow
@@ -229,7 +278,14 @@ export function Browse({ state, busy, onAsk }: Props) {
     <div className="browse">
       <div className="cuisines" role="group" aria-label="Cuisines">
         {['', ...CUISINES.filter((name) => cuisines.includes(name))].map((name) => (
-          <button key={name} aria-pressed={cuisine === name} onClick={() => setCuisine(name)}>
+          <button
+            key={name}
+            aria-pressed={cuisine === name}
+            onClick={() => {
+              setCuisine(name)
+              onAdding(false)
+            }}
+          >
             <img src={typePhoto(name || 'Everything')} alt="" width="48" height="48" />
             {name || 'Everything'}
           </button>
@@ -269,6 +325,7 @@ export function Browse({ state, busy, onAsk }: Props) {
             onSubmit={(event) => {
               event.preventDefault()
               setQuery(text.trim())
+              onAdding(false)
             }}
           >
             <input
@@ -286,6 +343,18 @@ export function Browse({ state, busy, onAsk }: Props) {
           </form>
         </div>
 
+        {menuOf && (
+          <div className="same-cart" ref={menuTop}>
+            <p>
+              <b>These dishes go in the same cart.</b>
+              <button className="link" onClick={() => onAdding(false)}>
+                Show all restaurants
+              </button>
+            </p>
+            {more ? section(more, true) : <Waiting />}
+            {restaurants.length > 0 && <h2 className="others">Other restaurants need a new cart</h2>}
+          </div>
+        )}
         {query && <h1>Results for “{query}”</h1>}
         {error && <p className="error">{error}</p>}
         {!found && !error && (

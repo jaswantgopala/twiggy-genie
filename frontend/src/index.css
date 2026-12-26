@@ -748,6 +748,37 @@ dialog .heading .link {
   display: flex;
   gap: 8px;
 }
+.add-more {
+  justify-self: start;
+  min-height: 28px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.same-cart {
+  scroll-margin-top: 10px;
+  display: grid;
+  gap: 16px;
+}
+.same-cart > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.same-cart .link {
+  min-height: 28px;
+  color: var(--accent);
+}
+.same-cart .others {
+  padding-top: 8px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.replace .link {
+  min-height: 28px;
+  color: var(--accent);
+}
 @media (max-width: 600px) {
   /* No room for both, and Place order shows the order first anyway. */
   .cart-bar .review {

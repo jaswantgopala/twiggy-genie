@@ -7,12 +7,13 @@ type Props = {
   state: CartState
   busy: boolean
   yes: string | null // the text of the Yes button, while an order is waiting for one
+  onMore?: () => void // missing while the restaurant's menu is already open
   onReview: () => void
   onYes: () => void
 }
 
 /** One line with the total. It opens to show the dishes, and it is hidden while the cart is empty. */
-export function CartPanel({ state, busy, yes, onReview, onYes }: Props) {
+export function CartPanel({ state, busy, yes, onMore, onReview, onYes }: Props) {
   const { cart, error, setQuantity, empty } = state
   const [open, setOpen] = useState(false)
 
@@ -65,6 +66,11 @@ export function CartPanel({ state, busy, yes, onReview, onYes }: Props) {
               {problem.message}
             </p>
           ))}
+          {onMore && (
+            <button className="link add-more" onClick={onMore}>
+              + Add more from {cart.restaurant?.name}
+            </button>
+          )}
           <div className="cart-bar">
             <button className="cart-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
               {!open && (

@@ -85,6 +85,8 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
   const list = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<'food' | 'genie'>('food') // a phone shows one at a time
   const cart = useCart(cartVersion, forgetPreview)
+  const [adding, setAdding] = useState(false) // more dishes from the restaurant in the cart
+  if (adding && cart.cart && !cart.cart.restaurant) setAdding(false) // the cart was emptied
   const [ideas, setIdeas] = useState<Ideas>()
   const [aloud, setAloud] = useState(voiceIsOn)
   const empty = messages.length === 0
@@ -211,7 +213,7 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
           Ask Genie
         </button>
       </div>
-      <Browse state={cart} busy={busy} onAsk={say} />
+      <Browse state={cart} busy={busy} adding={adding} onAdding={setAdding} onAsk={say} />
       <section className="chat" aria-label="Genie">
         <div className="heading">
           <h2>Ask Genie</h2>
@@ -323,6 +325,14 @@ export function Chat({ onSignedOut }: { onSignedOut: () => void }) {
         state={cart}
         busy={busy}
         yes={waiting ? (waiting.second ? 'Yes, I’m sure' : 'Yes, place order') : null}
+        onMore={
+          adding && view === 'food'
+            ? undefined
+            : () => {
+                setAdding(true)
+                setView('food')
+              }
+        }
         onReview={() => say('Review my order', true)}
         onYes={() => say('yes')}
       />
