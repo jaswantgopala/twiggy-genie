@@ -17,7 +17,7 @@ The free server sleeps when nobody uses it, so the first request can take about 
 ## What it does
 
 - **Food ordering API:** accounts, search, menus, cart, orders, live order status and cancelling.
-- **MCP server:** 10 tools that any AI app can use, with the same rules and the same tokens.
+- **MCP server:** 10 tools for other AI apps, with the same rules and the same tokens.
 - **Genie:** a chat agent that uses those MCP tools. It asks one question when a request is too
   vague, and shows each step it takes.
 - **Safety in code, not in the prompt:** diet, allergens, spending limits and the final yes. Orders
@@ -94,6 +94,14 @@ header `Authorization: Bearer <token>`.
 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `clear_cart`,
 `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+
+**Tested with Claude** (the Code tab of the desktop app) on the live server, with a vegetarian test user
+who has a peanut allergy:
+
+- Asked for "something spicy under ₹300", it searched, filled the cart, showed the preview and waited.
+  After a yes it placed the order, and tracked it until it was delivered.
+- Asked for a peanut dish, it found none, because search hid 23 of them. When it tried to add Bhel Puri
+  anyway, the server refused: "Bhel Puri contains peanut."
 
 **Tested with MCP Inspector 1.0.9** on the live server: it connected with a user token and ran
 `search_restaurants`. To try it, run `npx @modelcontextprotocol/inspector@v1-latest`, choose
