@@ -158,7 +158,7 @@ def test_over_budget_needs_two_yeses(new_chat, model):
     model.script = list(ORDER)
     say("medu vada")
     second = say("yes")
-    assert second["needs_yes"] and "Are you sure" in second["text"]
+    assert second["needs_yes"] and "₹286 is above your usual budget of ₹200. Are you sure" in second["text"]
     assert say.orders() == []
     assert "Order placed" in say("yes")["text"]
     assert len(say.orders()) == 1

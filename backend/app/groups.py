@@ -22,7 +22,7 @@ from app.catalog import Dish
 from app.db import Db
 from app.models import Group, GroupMember, Order, OrderPreview, User
 from app.orders import PREVIEW_SECONDS, PlaceOrder, PlaceResult, Status
-from app.rules import Diet, Problem, check_dish, check_restaurant, needs_second_confirmation
+from app.rules import Diet, Problem, check_dish, check_restaurant, limit_crossed
 from app.schemas import AllergensIn, DietIn, TokenOut
 from app.search import DISHES, MENUS, RESTAURANTS, ShopError, dish_out, minutes_for, restaurant_out
 from app.shop_schemas import DishOut, RestaurantOut, UpdateItem
@@ -112,6 +112,7 @@ class GroupPreviewOut(BaseModel):
     total: int
     delivery_minutes: int
     second: bool
+    limit_crossed: str | None
 
 
 class GroupPlaceOut(BaseModel):
@@ -388,6 +389,7 @@ def _new_preview(
         total=shown.total,
         delivery_minutes=shown.delivery_minutes,
         second=second,
+        limit_crossed=limit_crossed(shown.total, user.budget),
     )
 
 
@@ -415,7 +417,7 @@ def place_group(db: Session, user: User, code: str, confirmation_id: str) -> Gro
     if preview.fingerprint != _fingerprint(group, user, shown):
         raise ShopError("ORDER_CHANGED", "The group order changed. Check it again.")
 
-    if needs_second_confirmation(shown.total, user.budget) and not preview.is_second:
+    if limit_crossed(shown.total, user.budget) and not preview.is_second:
         preview.expires_at = 0  # the first id cannot be used again
         return GroupPlaceOut(
             result=PlaceResult.SECOND_CONFIRMATION_REQUIRED,

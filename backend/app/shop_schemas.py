@@ -117,6 +117,7 @@ class CartOut(BaseModel):
     max_minutes: int | None
     exclude_allergens: list[str]
     needs_second_confirmation: bool
+    limit_crossed: str | None = Field(description="Why a second yes is needed")
     problems: list[ProblemOut] = Field(description="Must be fixed before ordering")
 
 

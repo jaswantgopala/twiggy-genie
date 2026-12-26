@@ -30,7 +30,7 @@ export function speak(text: string) {
 export function previewInWords({ cart }: Preview, second: boolean): string {
   const items = cart.items.map((item) => `${item.quantity} ${item.name}`).join(', ')
   const question = second
-    ? 'This is above your usual budget or ₹2,000. Are you sure?'
+    ? `This is above ${cart.limit_crossed}. Are you sure?`
     : 'Shall I place this order?'
   return `${items}, from ${cart.restaurant.name}. Total ₹${cart.total}, in about ${cart.delivery_minutes} minutes. ${question}`
 }

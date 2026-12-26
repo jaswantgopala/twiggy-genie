@@ -43,6 +43,7 @@ type Preview = {
   total: number
   delivery_minutes: number
   second: boolean
+  limit_crossed: string | null
 }
 type Props = { code: string; onLeave: () => void }
 
@@ -417,7 +418,7 @@ function GroupOrder({ code, token, onLeave }: Props & { token: string }) {
                 <p className="muted">Deliver to {preview.address}</p>
                 {preview.second && (
                   <p className="warning">
-                    This is above your usual budget or ₹2,000. Are you sure?
+                    ₹{preview.total} is above {preview.limit_crossed}. Are you sure?
                   </p>
                 )}
                 <div className="actions">

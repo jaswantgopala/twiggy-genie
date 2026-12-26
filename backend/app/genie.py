@@ -270,7 +270,7 @@ def preview_text(preview: dict, second: bool = False) -> str:
     )
     if second:
         question = (
-            f"⚠️ ₹{cart['total']} is above your usual budget or ₹2,000. "
+            f"⚠️ ₹{cart['total']} is above {cart['limit_crossed']}. "
             "Are you sure? Reply **yes** again to place it."
         )
     else:

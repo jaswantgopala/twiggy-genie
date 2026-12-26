@@ -51,9 +51,9 @@ export function CartPanel({ state, busy, yes, onMore, onReview, onYes }: Props) 
                   </li>
                 ))}
               </ul>
-              {cart.needs_second_confirmation && (
+              {cart.limit_crossed && (
                 <p className="muted">
-                  Above your usual budget or ₹2,000, so you will be asked twice.
+                  Above {cart.limit_crossed}, so you will be asked twice.
                 </p>
               )}
               <button className="link" disabled={locked} onClick={empty}>

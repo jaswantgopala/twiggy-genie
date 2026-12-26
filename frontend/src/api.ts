@@ -11,6 +11,7 @@ export type Preview = {
     total: number
     delivery_minutes: number
     needs_second_confirmation: boolean
+    limit_crossed: string | null // such as "your usual budget of ₹500"
   }
 }
 

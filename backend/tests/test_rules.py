@@ -7,6 +7,7 @@ from app.rules import (
     check_request_limit,
     check_restaurant,
     delivery_minutes,
+    limit_crossed,
     needs_second_confirmation,
     normalize_allergens,
 )
@@ -84,6 +85,13 @@ def test_money_limits():
     assert not needs_second_confirmation(2000, None)
     assert needs_second_confirmation(2001, None)
     assert needs_second_confirmation(501, 500)
+
+
+def test_the_message_names_only_the_limit_that_was_crossed():
+    assert limit_crossed(500, 500) is None
+    assert limit_crossed(686, 500) == limit_crossed(2500, 500) == "your usual budget of ₹500"
+    assert limit_crossed(2500, None).startswith("₹2,000")
+    assert limit_crossed(2500, 5000).startswith("₹2,000")  # not the budget, which is higher
 
 
 def test_first_sample_intent_has_safe_matches():

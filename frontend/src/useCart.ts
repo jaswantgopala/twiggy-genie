@@ -6,7 +6,7 @@ export type Cart = {
   items: Item[]
   total: number
   delivery_minutes: number | null
-  needs_second_confirmation: boolean
+  limit_crossed: string | null
   problems: { message: string }[]
 }
 

@@ -172,7 +172,7 @@ def place_order(db: Session, user: User, confirmation_id: str) -> PlaceOut:
         db.commit()
         return PlaceOut(
             result=PlaceResult.SECOND_CONFIRMATION_REQUIRED,
-            message=f"No order was placed. ₹{shown.total} is above the user's budget or ₹2,000. "
+            message=f"No order was placed. ₹{shown.total} is above {shown.limit_crossed}. "
             "Ask the user again, and use the new confirmation id only if they say yes.",
             second_preview=second,
         )

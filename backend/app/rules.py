@@ -97,7 +97,16 @@ def check_request_limit(total: int, limit: int | None) -> list[Problem]:
 
 
 def needs_second_confirmation(total: int, budget: int | None) -> bool:
-    return total > SECOND_CONFIRMATION_ABOVE or (budget is not None and total > budget)
+    return limit_crossed(total, budget) is not None
+
+
+def limit_crossed(total: int, budget: int | None) -> str | None:
+    """The limit that makes us ask twice, in words for the user."""
+    if budget is not None and total > budget:
+        return f"your usual budget of ₹{budget:,}"
+    if total > SECOND_CONFIRMATION_ABOVE:
+        return f"₹{SECOND_CONFIRMATION_ABOVE:,}, the limit for big orders"
+    return None
 
 
 def distance_km(a: tuple[float, float], b: tuple[float, float]) -> float:

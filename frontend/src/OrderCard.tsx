@@ -69,7 +69,9 @@ export function PreviewCard({ preview, second, onYes, onNo }: PreviewProps) {
       <Items items={cart.items} total={cart.total} />
       <p className="muted">Deliver to {preview.address}</p>
       {second && (
-        <p className="warning">This is above your usual budget or ₹2,000. Are you sure?</p>
+        <p className="warning">
+          ₹{cart.total} is above {cart.limit_crossed}. Are you sure?
+        </p>
       )}
       {onYes && (
         <div className="actions">

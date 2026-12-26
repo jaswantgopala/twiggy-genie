@@ -10,6 +10,7 @@ from app.rules import (
     check_dish,
     check_request_limit,
     check_restaurant,
+    limit_crossed,
     needs_second_confirmation,
 )
 from app.search import DISHES, MENUS, RESTAURANTS, ShopError, dish_out, minutes_for, restaurant_out
@@ -206,5 +207,6 @@ def cart_out(user: User, cart: Cart) -> CartOut:
         max_minutes=cart.max_minutes,
         exclude_allergens=cart.exclude_allergens,
         needs_second_confirmation=needs_second_confirmation(total, user.budget),
+        limit_crossed=limit_crossed(total, user.budget),
         problems=[ProblemOut(code=p.code, message=p.message) for p in cart_problems(user, cart)],
     )
